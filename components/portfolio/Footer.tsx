@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import type { PortfolioConfig } from '@/lib/settings-types';
 
 interface FooterProps {
@@ -10,11 +11,12 @@ export function Footer({ config }: FooterProps) {
     <footer className="site-footer">
       <div className="container-wide footer-inner">
         <div className="footer-brand">
-          <img
-            src={config.hero.logoUrl || '/imgs/zaqueo logo.png'}
+          <BrandLogo
+            size={36}
+            logoUrl={config.hero.logoUrl}
             alt={config.hero.brandName}
-            width={34}
-            height={34}
+            tone="light-stroke"
+            interactiveHover
           />
           <div>
             <strong>{config.hero.brandName}</strong>

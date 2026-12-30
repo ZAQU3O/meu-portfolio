@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import type { PortfolioConfig } from '@/lib/settings-types';
 
 interface NavbarProps {
@@ -110,11 +111,13 @@ export function Navbar({ config }: NavbarProps) {
               onClick={(e) => handleLinkClick(e, '#home')}
               aria-label="Voltar ao início"
             >
-              <img
-                src={config.hero.logoUrl || '/imgs/zaqueo logo.png'}
+              <BrandLogo
+                size={40}
+                logoUrl={config.hero.logoUrl}
                 alt={`Logo ${config.hero.brandName}`}
-                width={40}
-                height={40}
+                tone={isDarkHero && !scrolled ? 'light-stroke' : 'dark-stroke'}
+                interactiveHover
+                glowDot={isDarkHero && !scrolled}
               />
               <div className="site-logo-text">
                 <strong>{config.hero.brandName}</strong>

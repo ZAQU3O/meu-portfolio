@@ -7,6 +7,7 @@ import { FaqSection } from '@/components/portfolio/FaqSection';
 import { FloatingChatButton } from '@/components/portfolio/FloatingChatButton';
 import { Footer } from '@/components/portfolio/Footer';
 import { Hero } from '@/components/portfolio/Hero';
+import { IntroSplash } from '@/components/portfolio/IntroSplash';
 import { MaintenanceScreen } from '@/components/portfolio/MaintenanceScreen';
 import { Metrics } from '@/components/portfolio/Metrics';
 import { Navbar } from '@/components/portfolio/Navbar';
@@ -41,6 +42,10 @@ export default async function HomePage() {
       style={themeStyle}
     >
       <PageViewTracker />
+      <IntroSplash
+        brandName={config.hero.brandName}
+        enabled={config.appearance.showIntroAnimation}
+      />
       <AnnouncementBar announcement={config.announcement} />
       <Navbar config={config} />
       <main>

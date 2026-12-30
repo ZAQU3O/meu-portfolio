@@ -25,7 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
         .filter(Boolean)
     : undefined;
   const ogImage = config.seo.ogImageUrl || config.hero.avatarUrl || '/imgs/TCA_9222.jpg';
-  const favicon = config.hero.logoUrl || '/imgs/zaqueo logo.png';
+  const favicon =
+    !config.hero.logoUrl || config.hero.logoUrl === '/imgs/zaqueo logo.png'
+      ? '/imgs/logo-q.svg'
+      : config.hero.logoUrl;
 
   return {
     metadataBase: new URL(siteUrl),

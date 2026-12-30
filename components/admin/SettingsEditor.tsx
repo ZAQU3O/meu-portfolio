@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { BrandLogo, DEFAULT_LOGO_SVG_PATH } from '@/components/brand/BrandLogo';
+import { IntroSplash } from '@/components/portfolio/IntroSplash';
 import type {
   CustomBlockItem,
   ExperienceItem,
@@ -69,6 +71,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
   const [generatedHash, setGeneratedHash] = useState<string | null>(null);
   const [hashError, setHashError] = useState<string | null>(null);
   const [hashCopied, setHashCopied] = useState(false);
+  const [previewIntro, setPreviewIntro] = useState(false);
 
   const updateHero = (patch: Partial<PortfolioConfig['hero']>) => {
     onChange({ ...config, hero: { ...config.hero, ...patch } });
@@ -174,11 +177,12 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
           >
             <div className="hero-mini-nav">
               <div className="hero-mini-brand">
-                <img
-                  src={config.hero.logoUrl || '/imgs/zaqueo logo.png'}
+                <BrandLogo
+                  size={28}
+                  logoUrl={config.hero.logoUrl}
                   alt="Logo preview"
-                  width={26}
-                  height={26}
+                  tone={isDarkPreview ? 'light-stroke' : 'dark-stroke'}
+                  interactiveHover
                 />
                 <strong>{config.hero.brandName || 'Zaqueu'}</strong>
               </div>
@@ -217,13 +221,13 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
 
           <div className="admin-form-grid">
             <ImageUploadField
-              label="Logo do Portfólio (Navbar, Bot e Favicon)"
+              label="Logo do Portfólio (SVG Q com ponto roxo padrão)"
               value={config.hero.logoUrl}
               onChange={(url) => updateHero({ logoUrl: url })}
-              defaultUrl="/imgs/zaqueo logo.png"
+              defaultUrl={DEFAULT_LOGO_SVG_PATH}
               maxWidth={256}
               preferPng
-              helperText="Recomendado: PNG ou SVG quadrado (fundo transparente)."
+              helperText="Padrão: SVG Q animado (? → Q) com ponto roxo. Você também pode enviar outra imagem."
             />
 
             <ImageUploadField
@@ -285,6 +289,39 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
               </div>
             </div>
           </div>
+
+          <div className="admin-field">
+            <label>Animação Inicial da Logo (? → Q)</label>
+            <div className="intro-anim-control-row">
+              <label className="admin-checkbox compact">
+                <input
+                  type="checkbox"
+                  checked={config.appearance.showIntroAnimation}
+                  onChange={(e) =>
+                    updateAppearance({ showIntroAnimation: e.target.checked })
+                  }
+                />
+                <span>Exibir animação ? → Q ao abrir o portfólio</span>
+              </label>
+              <button
+                type="button"
+                className="admin-btn-secondary small"
+                onClick={() => setPreviewIntro(true)}
+              >
+                <i className="ri-play-circle-line" />
+                <span>Testar Animação (? → Q)</span>
+              </button>
+            </div>
+          </div>
+
+          {previewIntro && (
+            <IntroSplash
+              brandName={config.hero.brandName}
+              enabled
+              forcePlay
+              onFinish={() => setPreviewIntro(false)}
+            />
+          )}
         </div>
 
         <div className="cms-card">

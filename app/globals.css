@@ -4193,3 +4193,125 @@ button:disabled {
     justify-content: flex-end;
   }
 }
+
+/* =========================================================
+   BRAND LOGO SVG & INTRO SPLASH (? -> Q ANIMATION)
+   ========================================================= */
+.brand-logo-svg {
+  display: block;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+
+.site-logo:hover .brand-logo-svg {
+  transform: scale(1.05);
+}
+
+.bot-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #090b10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-splash.is-exiting {
+  opacity: 0;
+  transform: translateY(-28px) scale(1.02);
+  pointer-events: none;
+}
+
+.intro-splash-glow {
+  position: absolute;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.32), transparent 66%);
+  filter: blur(42px);
+  pointer-events: none;
+  animation: splashPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes splashPulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+.intro-splash-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.intro-splash-caption {
+  text-align: center;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+
+.intro-splash-caption.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.intro-splash-caption strong {
+  display: block;
+  color: #f8fafc;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.intro-splash-caption span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #a78bfa;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.intro-splash-skip {
+  position: absolute;
+  bottom: 28px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.38);
+  letter-spacing: 0.03em;
+}
+
+.intro-anim-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
+}

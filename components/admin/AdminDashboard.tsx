@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import type { AnalyticsSummary, PortfolioConfig } from '@/lib/settings-types';
 import type { GitHubRepoItem, Project } from '@/lib/types';
 import { AnalyticsPanel } from './AnalyticsPanel';
@@ -376,11 +377,12 @@ export function AdminDashboard({
     <div className="admin-studio">
       <aside className="admin-sidebar">
         <div className="admin-sidebar-brand">
-          <img
-            src={config.hero.logoUrl || '/imgs/zaqueo logo.png'}
+          <BrandLogo
+            size={38}
+            logoUrl={config.hero.logoUrl}
             alt="Logo"
-            width={38}
-            height={38}
+            tone="light-stroke"
+            interactiveHover
           />
           <div>
             <strong>Portfolio CMS</strong>

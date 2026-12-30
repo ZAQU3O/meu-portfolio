@@ -7,7 +7,7 @@ let settingsInitPromise: Promise<void> | null = null;
 export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
   hero: {
     brandName: 'Zaqueu',
-    logoUrl: '/imgs/zaqueo logo.png',
+    logoUrl: '/imgs/logo-q.svg',
     avatarUrl: '/imgs/TCA_9222.jpg',
     availableForWork: true,
     eyebrow: 'Disponível para projetos freelance e remotos',
@@ -29,8 +29,9 @@ export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
     linkedinUrl: '',
   },
   appearance: {
-    accentColor: '#2563eb',
+    accentColor: '#7c3aed',
     heroStyle: 'dark-studio',
+    showIntroAnimation: true,
   },
   announcement: {
     enabled: false,

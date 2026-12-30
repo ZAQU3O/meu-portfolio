@@ -69,6 +69,7 @@ export interface SectionToggles {
 export interface AppearanceConfig {
   accentColor: string;
   heroStyle: 'dark-studio' | 'light-editorial';
+  showIntroAnimation: boolean;
 }
 
 export interface AnnouncementConfig {

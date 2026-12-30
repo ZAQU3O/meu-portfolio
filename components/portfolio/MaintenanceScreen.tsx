@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import type { PortfolioConfig } from '@/lib/settings-types';
 
 interface MaintenanceScreenProps {
@@ -12,12 +13,13 @@ export function MaintenanceScreen({ config }: MaintenanceScreenProps) {
   return (
     <div className="maintenance-screen">
       <div className="maintenance-card">
-        <img
-          src={hero.logoUrl || '/imgs/zaqueo logo.png'}
+        <BrandLogo
+          size={78}
+          logoUrl={hero.logoUrl}
           alt={hero.brandName}
-          width={64}
-          height={64}
-          className="maintenance-logo"
+          tone="light-stroke"
+          playIntro
+          glowDot
         />
         {maintenance.badge && (
           <span className="maintenance-badge">

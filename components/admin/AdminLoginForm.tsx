@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 interface AdminLoginFormProps {
   authConfigured: boolean;
@@ -47,7 +48,7 @@ export function AdminLoginForm({ authConfigured }: AdminLoginFormProps) {
     <div className="admin-login-page">
       <div className="admin-login-card">
         <div className="admin-login-brand">
-          <img src="/imgs/zaqueo logo.png" alt="Logo Zaqueu" width={48} height={48} />
+          <BrandLogo size={54} tone="dark-stroke" playIntro interactiveHover />
           <div>
             <h1>Painel Admin</h1>
             <p>Gerencie os projetos do seu portfólio</p>

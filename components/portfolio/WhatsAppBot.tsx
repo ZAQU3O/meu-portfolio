@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import type { BotConfig } from '@/lib/settings-types';
 import { trackEvent } from '@/lib/track-client';
 
@@ -251,11 +252,11 @@ export function WhatsAppBot({ bot, logoUrl }: WhatsAppBotProps) {
             <div className="bot-header">
               <div className="bot-identity">
                 <div className="bot-avatar">
-                  <img
-                    src={logoUrl || '/imgs/zaqueo logo.png'}
+                  <BrandLogo
+                    size={34}
+                    logoUrl={logoUrl}
                     alt={bot.assistantName}
-                    width={40}
-                    height={40}
+                    tone="dark-stroke"
                   />
                   <span className="bot-online-dot" aria-hidden="true" />
                 </div>
