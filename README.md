@@ -1,163 +1,119 @@
-# Meu Portfólio Moderno – Zaqueu
+# Portfólio Moderno Full-Stack – Zaqueu
 
-## ✨ Destaques do Projeto
+Portfólio profissional em **Next.js (App Router + TypeScript)** pronto para deploy na **Vercel**, com **Painel Administrativo (`/admin`)**, banco de dados **Neon Serverless Postgres**, importação de repositórios **públicos e privados do GitHub** (expondo apenas o link do site publicado, resumo e resultados) e **Bot de Atendimento interativo** que direciona o visitante para o **WhatsApp**.
 
-### Funcionalidade e Visual
-- **Menu responsivo**: Hambúrguer mobile, navegação suave e conectada.
-- **Layout moderno**: Hero, métricas, depoimentos, cards de projetos reais online.
-- **Animações**: Elementos animados com Intersection Observer.
-- **Imagens otimizadas**: Lazy loading e personalização.
-- **Formulário de contato**: Validação, integração EmailJS (ou Netlify Forms).
+## ✨ Principais Recursos
 
-### Conteúdo e Personalização
-- **Seções**: Hero, Sobre, Projetos, Métricas, Depoimentos, Contato.
-- **Projetos reais**: Cards com links para projetos online.
-- **Imagens e textos**: Totalmente personalizáveis.
-- **Links sociais**: WhatsApp, Instagram, Discord, GitHub.
+### Portfólio Público (`/`)
+- **Visual moderno e responsivo**: Navbar fixa com glassmorphism, menu mobile, destaque de seção ativa no scroll, Hero, Métricas, Sobre, Stack Tecnológico (10 ferramentas), Showcase de Projetos dinâmico, Depoimentos e Rodapé.
+- **Showcase de Projetos Dinâmico**: Carrega os projetos publicados diretamente do **Neon Postgres** (com fallback inicial para ModaSaaS e Fit Way Academia caso o banco ainda não esteja conectado), com filtro automático por categoria, capa opcional ou ícone, tags de stack, bloco de **Resultados** e botão principal **Ver Projeto Online**.
+- **Privacidade garantida**: Projetos originados de repositórios privados do GitHub **nunca** têm a URL do código exposta no portfólio público — apenas o link do resultado online, resumo, tags e resultados.
+- **Bot de Atendimento → WhatsApp**: Em vez de formulário de email, o visitante conversa com um assistente guiado (Nome → Tipo de projeto → Detalhes → Prazo → Faixa de investimento) que gera um resumo pronto e abre o WhatsApp (`wa.me`) já preenchido.
 
-### Performance e SEO
-- **Meta tags completas**: Description, Open Graph, Twitter Cards.
-- **HTML5 semântico**: Estrutura otimizada para indexação.
-- **Responsividade**: Desktop, tablet e mobile.
+### Painel Administrativo (`/admin` e `/admin/login`)
+- **Autenticação segura**: Login por email e senha validados no servidor com cookie `HttpOnly`, `Secure` (em produção), `SameSite=Lax` assinado via JWT (`jose`).
+- **Integração Server-Side com GitHub**: Lista seus repositórios **públicos e privados** usando `GITHUB_TOKEN` (que nunca é enviado ao navegador), com busca, filtros (Todos / Não importados / Privados / Públicos) e preenchimento automático ao selecionar um repositório.
+- **Gestão completa de projetos**: Criar projeto manual ou importar do GitHub, informar o **link do site publicado**, escrever resumo comercial e resultados, escolher imagem de capa ou ícone, publicar/ocultar com um clique, reordenar e excluir — com `revalidatePath('/')` imediato.
 
-## ⚙️ Como Personalizar
+## 🧰 Tecnologias Utilizadas
 
-### Links Sociais (js/script.js)
-Edite os links para seus perfis reais:
-```javascript
-// ...existing code...
-if (iconClass.includes('whatsapp')) {
-    url = 'https://wa.me/SEU_NUMERO';
-} else if (iconClass.includes('instagram')) {
-    url = 'https://instagram.com/SEU_USUARIO';
-} else if (iconClass.includes('discord')) {
-    url = 'https://discord.gg/SEU_SERVIDOR';
-}
-```
-
-### Links dos Projetos
-Atualize os cards de projetos com URLs reais e imagens.
-
-### Meta Tags (index.html)
-Edite as URLs nas meta tags:
-```html
-<meta property="og:url" content="https://SEU-DOMINIO.com/">
-<meta property="og:image" content="https://SEU-DOMINIO.com/imgs/sua-imagem.jpg">
-```
-
-### Formulário de Contato
-O formulário pode ser integrado com:
-- **EmailJS** (já configurado)
-- **Netlify Forms** (se hospedado no Netlify)
-- **Formspree**
-- **Backend próprio** (Node.js, Express)
-
-### Configuração Final do EmailJS (Validada)
-
-No JavaScript, o projeto usa dois templates:
-
-```javascript
-const EMAILJS_SERVICE_ID = 'service_zfft89v';
-const EMAILJS_TEMPLATE_ID = 'template_rclgdrf';          // notificacao para voce
-const EMAILJS_AUTOREPLY_TEMPLATE_ID = 'template_q98lxkg'; // resposta automatica para cliente
-```
-
-Variáveis enviadas no formulário:
-
-```javascript
-{
-    name,
-    email,
-    to_email,
-    subject,
-    budget,
-    message
-}
-```
-
-No template de auto-resposta do EmailJS:
-- **To Name**: `{{name}}`
-- **To Email**: `{{email}}` (ou `{{to_email}}`)
-
-Isso garante que a auto-resposta seja enviada para o cliente, e não para seu próprio email.
-
-### Proteção Anti-Spam Simples (Já Aplicada)
-
-O formulário possui duas proteções leves:
-- **Honeypot**: campo oculto (`company`) para bloquear bots.
-- **Tempo mínimo de envio**: bloqueia envios feitos em menos de 4 segundos após abrir a página.
-
-Essas medidas reduzem spam sem prejudicar a experiência de usuários reais.
+- **Next.js 15 (App Router)** + **React 19** + **TypeScript**
+- **Neon Serverless Postgres** (`@neondatabase/serverless`) — *scale-to-zero* sem pausa definitiva por inatividade
+- **Autenticação JWT** (`jose`) com cookie `HttpOnly`
+- **GitHub REST API** (consulta server-side de repositórios públicos e privados)
+- **Google Fonts (`Inter`)** via `next/font/google` e **Remix Icon 4.5.0**
+- **Deploy**: Vercel
 
 ## 📁 Estrutura do Projeto
 
-```
+```text
 meu-portfolio/
-├── index.html        # Página principal
-├── css/
-│   └── style.css     # Estilos e responsividade
-├── js/
-│   └── script.js     # Funcionalidades JS
-└── imgs/
-    ├── ...           # Imagens do site
+├── app/
+│   ├── layout.tsx                        # Layout global, fonte Inter e Metadata/SEO
+│   ├── globals.css                       # Estilos responsivos (portfólio + bot + admin)
+│   ├── page.tsx                          # Portfólio público
+│   ├── admin/
+│   │   ├── login/page.tsx                # Tela de login do Admin
+│   │   └── page.tsx                      # Dashboard Admin (protegido por sessão)
+│   └── api/admin/
+│       ├── login/route.ts                # POST login / GET status de sessão
+│       ├── logout/route.ts               # POST logout
+│       ├── github/repos/route.ts         # GET repos públicos/privados do GitHub
+│       └── projects/
+│           ├── route.ts                  # GET todos os projetos / POST criar ou seed
+│           └── [id]/route.ts             # PATCH editar/reordenar / DELETE excluir
+├── components/
+│   ├── portfolio/                        # Navbar, Hero, Metrics, About, Skills, ProjectsShowcase, Testimonials, WhatsAppBot, FloatingChatButton, Footer
+│   └── admin/                            # AdminLoginForm, AdminDashboard, ProjectFormModal, GitHubRepoPicker
+├── lib/
+│   ├── db.ts                             # Cliente Neon Postgres + criação automática da tabela
+│   ├── auth.ts                           # Verificação de credenciais e sessão JWT HttpOnly
+│   ├── projects.ts                       # CRUD tipado + sanitização pública + fallback inicial
+│   └── types.ts                          # Tipos TypeScript
+├── db/
+│   └── schema.sql                        # DDL da tabela projects + seed inicial opcional
+├── public/imgs/                          # Imagens do portfólio
+├── .env.example                          # Modelo de variáveis de ambiente
+└── README.md
 ```
 
-## 🚦 Próximos Passos
+## 🚀 Configuração Passo a Passo
 
-### Imediatos
-1. Atualizar links e imagens dos projetos reais
-2. Configurar backend do formulário (EmailJS ou Netlify Forms)
-3. Testar responsividade em todos os dispositivos
+### 1. Instalar dependências e criar `.env.local`
 
-### Curto Prazo
-1. Otimizar imagens (WebP)
-2. Implementar Google Analytics
-3. Melhorar acessibilidade
+```bash
+npm install
+cp .env.example .env.local
+```
 
-### Médio Prazo
-1. Modo escuro
-2. Blog integrado
-3. Sistema de comentários
-4. PWA (Progressive Web App)
+### 2. Criar o banco no Neon Postgres
 
-## 🛠️ Correções e Melhorias
+1. Acesse [neon.tech](https://neon.tech) e crie um projeto gratuito.
+2. Copie a **Connection String** (com `?sslmode=require`) e cole em `DATABASE_URL` no `.env.local`.
+3. *(Opcional)* Execute o conteúdo de `db/schema.sql` no SQL Editor do Neon para criar a tabela `projects` e já inserir ModaSaaS e Fit Way. A aplicação também cria a tabela automaticamente na primeira conexão e oferece um botão no `/admin` para carregar os 2 projetos iniciais.
 
-- Estrutura HTML semântica
-- Responsividade aprimorada
-- Navegação funcional
-- Formulário de contato completo
-- Envio com dois templates EmailJS (notificação + auto-resposta)
-- Proteção anti-spam (honeypot + tempo mínimo)
-- Meta tags para SEO
-- Cards de projetos reais online
-- Métricas e depoimentos
-- Visual moderno (bordas, sombras, gradientes)
+### 3. Configurar o Login do Admin
 
-## 📱 Teste de Responsividade
+No `.env.local` (e na Vercel), defina:
+- `ADMIN_EMAIL`: seu email de acesso ao `/admin`
+- `ADMIN_PASSWORD`: sua senha (ou use `ADMIN_PASSWORD_HASH` gerado via `scrypt`, conforme o exemplo em `.env.example`)
+- `SESSION_SECRET`: gere uma chave aleatória forte com:
+  ```bash
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  ```
 
-O site é totalmente responsivo:
-- **Desktop**: Layout completo e visual moderno
-- **Tablet**: Adaptação automática
-- **Mobile**: Menu hambúrguer, layout otimizado, cards ajustados
+### 4. Configurar o Token do GitHub (para listar repositórios públicos e privados)
 
-## 🧪 Como Testar
+1. No GitHub, acesse **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. Em **Repository access**, escolha **All repositories** (ou selecione os repositórios que deseja gerenciar).
+3. Em **Repository permissions**, conceda apenas **Metadata: Read-only** (obrigatório) e **Contents: Read-only** (se quiser ler metadados extras).
+4. Copie o token para `GITHUB_TOKEN` no `.env.local` (e na Vercel) e mantenha `GITHUB_USERNAME="ZAQU3O"`.
 
-1. Abra o `index.html` no navegador
-2. Navegue entre as seções
-3. Teste o menu mobile (redimensione a janela)
-4. Teste o formulário de contato
-5. Verifique os links sociais e projetos
+### 5. Rodar localmente
 
-## 🚀 Deploy
+```bash
+npm run dev
+```
 
-Para publicar seu portfólio:
-1. **Netlify**: Fácil deploy, suporte a formulários
-2. **GitHub Pages**: Simples e gratuito
-3. **Vercel**: Ótimo para projetos estáticos
-4. **Hospedagem tradicional**: Qualquer servidor web
+- Portfólio público: `http://localhost:3000`
+- Login do Admin: `http://localhost:3000/admin/login`
+- Painel Admin: `http://localhost:3000/admin`
 
----
+## ☁️ Deploy na Vercel
 
----
+1. Conecte o repositório `ZAQU3O/meu-portfolio` na [Vercel](https://vercel.com).
+2. Adicione todas as variáveis do `.env.example` em **Settings → Environment Variables** (`DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` ou `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `GITHUB_TOKEN`, `GITHUB_USERNAME`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`).
+3. Faça o deploy — a Vercel detecta Next.js automaticamente.
 
-**Desenvolvido com ❤️ para criar uma experiência profissional, moderna e responsiva**
+## 🧪 Scripts Disponíveis
+
+```bash
+npm run dev        # Servidor de desenvolvimento
+npm run typecheck  # Checagem TypeScript (tsc --noEmit)
+npm run build      # Build de produção
+npm run start      # Executa o build de produção
+```
+
+## 📄 Licença
+
+Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
