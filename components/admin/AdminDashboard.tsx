@@ -4,18 +4,22 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import type { LeadRecord } from '@/lib/leads';
 import type { AnalyticsSummary, PortfolioConfig } from '@/lib/settings-types';
 import type { GitHubRepoItem, Project } from '@/lib/types';
 import { AnalyticsPanel } from './AnalyticsPanel';
 import { GitHubRepoPicker } from './GitHubRepoPicker';
+import { LeadsInbox } from './LeadsInbox';
 import { ProjectFormModal, type ProjectModalInitial } from './ProjectFormModal';
 import { SettingsEditor, type SettingsTabKey } from './SettingsEditor';
 
-type AdminSectionTab = 'projects' | 'github' | 'analytics' | SettingsTabKey;
+type AdminSectionTab = 'projects' | 'github' | 'leads' | 'analytics' | SettingsTabKey;
 
 interface AdminDashboardProps {
   adminEmail: string;
   initialProjects: Project[];
+  initialLeads: LeadRecord[];
+  initialUnreadLeads: number;
   initialConfig: PortfolioConfig;
   initialAnalytics: AnalyticsSummary;
   dbConfigured: boolean;
@@ -33,8 +37,9 @@ const SIDEBAR_ITEMS: Array<{
   items: Array<{ id: AdminSectionTab; label: string; icon: string }>;
 }> = [
   {
-    group: 'Portfólio & Código',
+    group: 'Portfólio & Atendimento',
     items: [
+      { id: 'leads', label: 'Leads & Chat', icon: 'ri-question-answer-line' },
       { id: 'projects', label: 'Meus Projetos', icon: 'ri-folder-3-line' },
       { id: 'github', label: 'Importar do GitHub', icon: 'ri-github-fill' },
       { id: 'analytics', label: 'Insights & Cliques', icon: 'ri-line-chart-line' },
@@ -57,6 +62,8 @@ const SIDEBAR_ITEMS: Array<{
 export function AdminDashboard({
   adminEmail,
   initialProjects,
+  initialLeads,
+  initialUnreadLeads,
   initialConfig,
   initialAnalytics,
   dbConfigured,
@@ -64,6 +71,7 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [unreadLeads, setUnreadLeads] = useState<number>(initialUnreadLeads);
   const [config, setConfig] = useState<PortfolioConfig>(initialConfig);
   const [savedConfigSnapshot, setSavedConfigSnapshot] = useState<string>(() =>
     JSON.stringify(initialConfig)
@@ -81,7 +89,10 @@ export function AdminDashboard({
 
   const hasUnsavedSettings = JSON.stringify(config) !== savedConfigSnapshot;
   const isSettingsTab =
-    activeTab !== 'projects' && activeTab !== 'github' && activeTab !== 'analytics';
+    activeTab !== 'projects' &&
+    activeTab !== 'github' &&
+    activeTab !== 'analytics' &&
+    activeTab !== 'leads';
 
   const showFeedback = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
@@ -406,6 +417,9 @@ export function AdminDashboard({
                   {item.id === 'projects' && (
                     <em className="admin-nav-badge">{projects.length}</em>
                   )}
+                  {item.id === 'leads' && unreadLeads > 0 && (
+                    <em className="admin-nav-badge is-alert">{unreadLeads}</em>
+                  )}
                 </button>
               ))}
             </div>
@@ -432,6 +446,7 @@ export function AdminDashboard({
         <header className="admin-workspace-header">
           <div>
             <h1>
+              {activeTab === 'leads' && 'Leads & Chat ao Vivo'}
               {activeTab === 'projects' && 'Meus Projetos'}
               {activeTab === 'github' && 'Importar do GitHub'}
               {activeTab === 'analytics' && 'Insights, Visitas & Cliques'}
@@ -762,6 +777,10 @@ export function AdminDashboard({
                 onEditExisting={openEditProject}
               />
             </section>
+          )}
+
+          {activeTab === 'leads' && (
+            <LeadsInbox initialLeads={initialLeads} onUnreadCountChange={setUnreadLeads} />
           )}
 
           {activeTab === 'analytics' && <AnalyticsPanel initialSummary={initialAnalytics} />}

@@ -3,6 +3,7 @@ import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { getAnalyticsSummary } from '@/lib/analytics';
 import { getAdminSession } from '@/lib/auth';
 import { isDatabaseConfigured } from '@/lib/db';
+import { getAllLeadsForAdmin, type LeadRecord } from '@/lib/leads';
 import { getAllProjectsForAdmin } from '@/lib/projects';
 import { getPortfolioConfig } from '@/lib/settings';
 import type { Project } from '@/lib/types';
@@ -17,6 +18,8 @@ export default async function AdminPage() {
 
   const dbConfigured = isDatabaseConfigured();
   let initialProjects: Project[] = [];
+  let initialLeads: LeadRecord[] = [];
+  let initialUnreadLeads = 0;
   let dbError: string | null = null;
 
   const [initialConfig, initialAnalytics] = await Promise.all([
@@ -26,7 +29,13 @@ export default async function AdminPage() {
 
   if (dbConfigured) {
     try {
-      initialProjects = await getAllProjectsForAdmin();
+      const [projectsData, leadsData] = await Promise.all([
+        getAllProjectsForAdmin(),
+        getAllLeadsForAdmin(),
+      ]);
+      initialProjects = projectsData;
+      initialLeads = leadsData.leads;
+      initialUnreadLeads = leadsData.totalUnread;
     } catch (error) {
       dbError =
         error instanceof Error
@@ -39,6 +48,8 @@ export default async function AdminPage() {
     <AdminDashboard
       adminEmail={session.email}
       initialProjects={initialProjects}
+      initialLeads={initialLeads}
+      initialUnreadLeads={initialUnreadLeads}
       initialConfig={initialConfig}
       initialAnalytics={initialAnalytics}
       dbConfigured={dbConfigured}

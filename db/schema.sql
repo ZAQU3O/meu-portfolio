@@ -45,6 +45,38 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_analytics_type_created
     ON analytics_events (event_type, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS leads (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    visitor_token TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    phone TEXT,
+    email TEXT,
+    project_type TEXT NOT NULL,
+    details TEXT NOT NULL,
+    timeline TEXT NOT NULL,
+    budget TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    admin_notes TEXT NOT NULL DEFAULT '',
+    unread_by_admin INTEGER NOT NULL DEFAULT 1,
+    last_message_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS lead_messages (
+    id BIGSERIAL PRIMARY KEY,
+    lead_id UUID NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+    sender TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_leads_last_message
+    ON leads (last_message_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_lead_messages_lead_created
+    ON lead_messages (lead_id, created_at ASC);
+
 -- Seed inicial opcional (insere os 2 projetos atuais apenas se a tabela estiver vazia)
 INSERT INTO projects (
     title,
