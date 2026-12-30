@@ -210,8 +210,6 @@ function mergeConfig(partial: Partial<PortfolioConfig> | null | undefined): Port
   if (!partial) return DEFAULT_PORTFOLIO_CONFIG;
 
   return {
-    ...DEFAULT_PORTFOLIO_CONFIG,
-    ...partial,
     hero: {
       ...DEFAULT_PORTFOLIO_CONFIG.hero,
       ...(partial.hero ?? {}),
@@ -235,23 +233,37 @@ function mergeConfig(partial: Partial<PortfolioConfig> | null | undefined): Port
       ...DEFAULT_PORTFOLIO_CONFIG.seo,
       ...(partial.seo ?? {}),
     },
-    projectsEmptyState: {
-      ...DEFAULT_PORTFOLIO_CONFIG.projectsEmptyState,
-      ...(partial.projectsEmptyState ?? {}),
-    },
     sections: {
       ...DEFAULT_PORTFOLIO_CONFIG.sections,
       ...(partial.sections ?? {}),
     },
     metrics: Array.isArray(partial.metrics) ? partial.metrics : DEFAULT_PORTFOLIO_CONFIG.metrics,
+    aboutTag: partial.aboutTag ?? DEFAULT_PORTFOLIO_CONFIG.aboutTag,
+    aboutTitle: partial.aboutTitle ?? DEFAULT_PORTFOLIO_CONFIG.aboutTitle,
     services: Array.isArray(partial.services) ? partial.services : DEFAULT_PORTFOLIO_CONFIG.services,
+    skillsTag: partial.skillsTag ?? DEFAULT_PORTFOLIO_CONFIG.skillsTag,
+    skillsTitle: partial.skillsTitle ?? DEFAULT_PORTFOLIO_CONFIG.skillsTitle,
     skills: Array.isArray(partial.skills) ? partial.skills : DEFAULT_PORTFOLIO_CONFIG.skills,
+    projectsTag: partial.projectsTag ?? DEFAULT_PORTFOLIO_CONFIG.projectsTag,
+    projectsTitle: partial.projectsTitle ?? DEFAULT_PORTFOLIO_CONFIG.projectsTitle,
+    projectsSubtitle: partial.projectsSubtitle ?? DEFAULT_PORTFOLIO_CONFIG.projectsSubtitle,
+    projectsEmptyState: {
+      ...DEFAULT_PORTFOLIO_CONFIG.projectsEmptyState,
+      ...(partial.projectsEmptyState ?? {}),
+    },
+    experienceTag: partial.experienceTag ?? DEFAULT_PORTFOLIO_CONFIG.experienceTag,
+    experienceTitle: partial.experienceTitle ?? DEFAULT_PORTFOLIO_CONFIG.experienceTitle,
     experiences: Array.isArray(partial.experiences)
       ? partial.experiences
       : DEFAULT_PORTFOLIO_CONFIG.experiences,
+    companiesTag: partial.companiesTag ?? DEFAULT_PORTFOLIO_CONFIG.companiesTag,
+    companiesTitle: partial.companiesTitle ?? DEFAULT_PORTFOLIO_CONFIG.companiesTitle,
+    companiesSubtitle: partial.companiesSubtitle ?? DEFAULT_PORTFOLIO_CONFIG.companiesSubtitle,
     companies: Array.isArray(partial.companies)
       ? partial.companies
       : DEFAULT_PORTFOLIO_CONFIG.companies,
+    faqTag: partial.faqTag ?? DEFAULT_PORTFOLIO_CONFIG.faqTag,
+    faqTitle: partial.faqTitle ?? DEFAULT_PORTFOLIO_CONFIG.faqTitle,
     faqs: Array.isArray(partial.faqs) ? partial.faqs : DEFAULT_PORTFOLIO_CONFIG.faqs,
     customBlocks: Array.isArray(partial.customBlocks)
       ? partial.customBlocks
@@ -269,6 +281,7 @@ function mergeConfig(partial: Partial<PortfolioConfig> | null | undefined): Port
         ? partial.bot.budgets
         : DEFAULT_PORTFOLIO_CONFIG.bot.budgets,
     },
+    footerCopyright: partial.footerCopyright ?? DEFAULT_PORTFOLIO_CONFIG.footerCopyright,
   };
 }
 
