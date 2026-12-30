@@ -1,93 +1,142 @@
-const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '5589994111573';
+import type { PortfolioConfig } from '@/lib/settings-types';
 
-export function Hero() {
+interface HeroProps {
+  config: PortfolioConfig;
+}
+
+export function Hero({ config }: HeroProps) {
+  const { hero, appearance, bot } = config;
+  const isDark = appearance.heroStyle === 'dark-studio';
+  const whatsappNumber = bot.whatsappNumber || '5589994111573';
+
   return (
-    <section id="home" className="hero-section">
-      <div className="hero-content">
-        <div className="hero-top">
-          <span className="eyebrow">
-            <span className="status-dot" aria-hidden="true" />
-            Disponível para projetos freelance e remotos
-          </span>
+    <section id="home" className={`hero-band ${isDark ? 'is-dark' : 'is-light'}`}>
+      <div className="hero-bg-grid" aria-hidden="true" />
+      <div className="hero-ambient-glow" aria-hidden="true" />
 
-          <h1>Soluções Web Full-Stack com foco em resultado de negócio</h1>
+      <div className="container-wide hero-layout">
+        <div className="hero-content">
+          <div className="hero-top">
+            {hero.eyebrow && (
+              <span className="eyebrow">
+                {hero.availableForWork && <span className="status-dot" aria-hidden="true" />}
+                {hero.eyebrow}
+              </span>
+            )}
 
-          <p className="hero-description">
-            Eu transformo ideias em produtos digitais rápidos, intuitivos e escaláveis. Trabalho com
-            Next.js, React, Node.js e bancos de dados para construir sistemas que reduzem retrabalho,
-            melhoram a experiência do usuário e aceleram vendas.
-          </p>
+            <h1>{hero.headline}</h1>
 
-          <div className="hero-buttons">
-            <a href="#contact" className="btn-primary">
-              <span>Solicitar Orçamento</span>
-              <i className="ri-arrow-right-line" />
-            </a>
-            <a
-              href="https://github.com/ZAQU3O"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-secondary"
-            >
-              <i className="ri-github-fill" />
-              <span>Ver GitHub</span>
-            </a>
+            <p className="hero-description">{hero.description}</p>
+
+            <div className="hero-buttons">
+              <a href="#contact" className="btn-accent">
+                <span>{hero.primaryCtaLabel || 'Solicitar Orçamento'}</span>
+                <i className="ri-arrow-right-line" />
+              </a>
+              {hero.githubUrl && (
+                <a
+                  href={hero.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-outline"
+                >
+                  <i className="ri-github-fill" />
+                  <span>{hero.secondaryCtaLabel || 'Ver GitHub'}</span>
+                </a>
+              )}
+            </div>
+
+            {hero.highlights.length > 0 && (
+              <div className="hero-highlights">
+                {hero.highlights.map((item, idx) => (
+                  <span key={`${idx}-${item}`}>
+                    <i className="ri-checkbox-circle-fill" />
+                    <span>{item}</span>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="hero-highlights">
-            <span>
-              <i className="ri-timer-flash-line" /> Entregas com prazo claro
-            </span>
-            <span>
-              <i className="ri-rocket-2-line" /> Performance e SEO técnico
-            </span>
-            <span>
-              <i className="ri-message-2-line" /> Comunicação direta no WhatsApp
-            </span>
+          <div className="hero-socials">
+            <span className="hero-socials-label">Conecte-se:</span>
+            <div className="social-icons">
+              <a
+                href={`https://wa.me/${whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                title="WhatsApp"
+              >
+                <i className="ri-whatsapp-fill" />
+              </a>
+              {hero.instagramUrl && (
+                <a
+                  href={hero.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  title="Instagram"
+                >
+                  <i className="ri-instagram-fill" />
+                </a>
+              )}
+              {hero.discordUrl && (
+                <a
+                  href={hero.discordUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Discord"
+                  title="Discord"
+                >
+                  <i className="ri-discord-fill" />
+                </a>
+              )}
+              {hero.linkedinUrl && (
+                <a
+                  href={hero.linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                  title="LinkedIn"
+                >
+                  <i className="ri-linkedin-fill" />
+                </a>
+              )}
+              {hero.githubUrl && (
+                <a
+                  href={hero.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub"
+                  title="GitHub"
+                >
+                  <i className="ri-github-fill" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="hero-socials">
-          <p>Outras Redes Sociais:</p>
-          <div className="social-icons">
-            <a
-              href={`https://wa.me/${WHATSAPP_NUMBER}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="WhatsApp"
-              title="WhatsApp"
-            >
-              <i className="ri-whatsapp-fill" />
-            </a>
-            <a
-              href="https://instagram.com/zaqueeo"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              title="Instagram"
-            >
-              <i className="ri-instagram-fill" />
-            </a>
-            <a
-              href="https://discord.com/users/762116739268870166"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Discord"
-              title="Discord"
-            >
-              <i className="ri-discord-fill" />
-            </a>
+        <div className="hero-media">
+          <div className="hero-portrait-frame">
+            <img
+              src={hero.avatarUrl || '/imgs/TCA_9222.jpg'}
+              alt={`Foto de ${hero.brandName}, desenvolvedor full-stack`}
+              width={540}
+              height={640}
+            />
+            <div className="hero-floating-card">
+              <div className="hero-floating-icon">
+                <i className="ri-code-s-slash-line" />
+              </div>
+              <div>
+                <strong>Full-Stack Developer</strong>
+                <span>Next.js • React • Node.js • Postgres</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="hero-media">
-        <img
-          src="/imgs/TCA_9222.jpg"
-          alt="Foto de Zaqueu, desenvolvedor full-stack"
-          width={520}
-          height={600}
-        />
       </div>
     </section>
   );

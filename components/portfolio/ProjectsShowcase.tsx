@@ -5,9 +5,19 @@ import type { PublicProject } from '@/lib/types';
 
 interface ProjectsShowcaseProps {
   projects: PublicProject[];
+  tag: string;
+  title: string;
+  subtitle: string;
+  githubUrl: string;
 }
 
-export function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
+export function ProjectsShowcase({
+  projects,
+  tag,
+  title,
+  subtitle,
+  githubUrl,
+}: ProjectsShowcaseProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
 
   const categories = useMemo(() => {
@@ -22,26 +32,30 @@ export function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
     return projects.filter((p) => p.category === selectedCategory);
   }, [projects, selectedCategory]);
 
+  const repoExploreUrl = githubUrl
+    ? githubUrl.includes('?')
+      ? githubUrl
+      : `${githubUrl.replace(/\/$/, '')}?tab=repositories`
+    : 'https://github.com/ZAQU3O?tab=repositories';
+
   return (
-    <section id="projects" className="projects-section">
-      <div className="projects-container">
+    <section id="projects" className="section-band section-surface-dark">
+      <div className="container-wide">
         <div className="projects-header">
           <div>
             <span className="projects-tag">
-              <i className="ri-command-line" /> Projetos &amp; Resultados
+              <i className="ri-command-line" /> {tag}
             </span>
-            <h2>Showcase de Projetos</h2>
-            <p className="projects-subtitle">
-              Projetos publicados e acessíveis online, com foco em experiência real de usuário,
-              interface moderna e resultados concretos para o negócio.
-            </p>
+            <h2>{title}</h2>
+            <p className="projects-subtitle">{subtitle}</p>
           </div>
           <a
-            href="https://github.com/ZAQU3O?tab=repositories"
+            href={repoExploreUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="projects-github-link"
           >
+            <i className="ri-github-fill" />
             <span>Explorar GitHub</span>
             <i className="ri-arrow-right-up-line" />
           </a>
@@ -79,7 +93,14 @@ export function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
                 {project.imageUrl ? (
                   <div className="project-cover">
                     <img src={project.imageUrl} alt={project.title} loading="lazy" />
-                    {project.category && <span className="project-badge">{project.category}</span>}
+                    <div className="project-cover-badges">
+                      {project.featured && (
+                        <span className="project-featured-pill">
+                          <i className="ri-star-fill" /> Destaque
+                        </span>
+                      )}
+                      {project.category && <span className="project-badge">{project.category}</span>}
+                    </div>
                   </div>
                 ) : (
                   <div className="project-card-top">
@@ -108,15 +129,15 @@ export function ProjectsShowcase({ projects }: ProjectsShowcaseProps) {
 
                   {project.stackTags.length > 0 && (
                     <div className="project-tags">
-                      {project.stackTags.map((tag) => (
-                        <span key={tag}>{tag}</span>
+                      {project.stackTags.map((item) => (
+                        <span key={item}>{item}</span>
                       ))}
                     </div>
                   )}
 
                   <div className="project-result-box">
                     <span className="project-result-label">
-                      <i className="ri-checkbox-circle-line" /> Resultado
+                      <i className="ri-checkbox-circle-fill" /> Resultado entregue
                     </span>
                     <p>{project.results}</p>
                   </div>

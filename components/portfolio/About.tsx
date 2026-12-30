@@ -1,49 +1,51 @@
-const SERVICES = [
-  {
-    title: 'Desenvolvimento Front-End',
-    description:
-      'Interfaces modernas, rápidas e responsivas com Next.js, React, TypeScript e atenção total à experiência do usuário.',
-    image: '/imgs/site exemplo.jpeg',
-    alt: 'Exemplo de desenvolvimento front-end',
-  },
-  {
-    title: 'Desenvolvimento Back-End',
-    description:
-      'APIs robustas, seguras e escaláveis com Node.js, autenticação protegida e bancos relacionais/NoSQL como PostgreSQL e MongoDB.',
-    image: '/imgs/back end.jpeg',
-    alt: 'Exemplo de desenvolvimento back-end',
-  },
-  {
-    title: 'Integração Full-Stack',
-    description:
-      'Soluções completas de ponta a ponta — do design da interface ao banco de dados, deploy em nuvem e otimização de performance.',
-    image: '/imgs/database dev.jpeg',
-    alt: 'Exemplo de integração full-stack',
-  },
-];
+import type { ServiceItem } from '@/lib/settings-types';
 
-export function About() {
+interface AboutProps {
+  tag: string;
+  title: string;
+  services: ServiceItem[];
+}
+
+export function About({ tag, title, services }: AboutProps) {
   return (
-    <section id="about" className="about-section">
-      <span className="section-pill">Sobre Desenvolvimento Web</span>
-      <h2>Eu crio websites e aplicações modernas, rápidas e focadas em resultado.</h2>
+    <section id="about" className="section-band section-surface-subtle">
+      <div className="container-wide">
+        <div className="section-heading">
+          <span className="section-pill">
+            <i className="ri-sparkling-line" /> {tag}
+          </span>
+          <h2>{title}</h2>
+        </div>
 
-      <div className="about-grid">
-        {SERVICES.map((service) => (
-          <article key={service.title} className="about-card">
-            <div className="about-card-inner">
-              <img
-                src={service.image}
-                alt={service.alt}
-                loading="lazy"
-                width={400}
-                height={180}
-              />
-              <h3>{service.title}</h3>
-              <p>{service.description}</p>
-            </div>
-          </article>
-        ))}
+        <div className="about-grid">
+          {services.map((service) => (
+            <article key={service.id} className="about-card">
+              {service.imageUrl ? (
+                <div className="about-card-media">
+                  <img
+                    src={service.imageUrl}
+                    alt={service.title}
+                    loading="lazy"
+                    width={460}
+                    height={210}
+                  />
+                  <span className="about-card-icon">
+                    <i className={service.icon || 'ri-code-box-line'} />
+                  </span>
+                </div>
+              ) : (
+                <div className="about-card-icon-only">
+                  <i className={service.icon || 'ri-code-box-line'} />
+                </div>
+              )}
+
+              <div className="about-card-body">
+                <h3>{service.title}</h3>
+                <p>{service.description}</p>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );

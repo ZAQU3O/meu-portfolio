@@ -1,41 +1,45 @@
-const TESTIMONIALS = [
-  {
-    quote:
-      '"A entrega foi muito acima do esperado. O novo fluxo do nosso site melhorou a conversão e reduziu dúvidas no atendimento."',
-    name: 'Mariana Alves',
-    role: 'Gestora Comercial',
-  },
-  {
-    quote:
-      '"Comunicação clara, prazos organizados e código limpo. O projeto saiu com qualidade e sem surpresas."',
-    name: 'Rafael Costa',
-    role: 'Fundador de Startup',
-  },
-  {
-    quote:
-      '"O sistema ficou rápido e fácil de usar. Nosso time adotou a plataforma no primeiro dia sem fricção."',
-    name: 'Juliana Pereira',
-    role: 'Coordenadora de Operações',
-  },
-];
+import type { TestimonialItem } from '@/lib/settings-types';
 
-export function Testimonials() {
+interface TestimonialsProps {
+  tag: string;
+  title: string;
+  testimonials: TestimonialItem[];
+}
+
+export function Testimonials({ tag, title, testimonials }: TestimonialsProps) {
   return (
-    <section className="testimonials-section" aria-label="Depoimentos">
-      <span className="section-pill">Depoimentos</span>
-      <h2>Resultados que geram confiança</h2>
+    <section className="section-band section-surface-subtle" aria-label="Depoimentos">
+      <div className="container-wide">
+        <div className="section-heading">
+          <span className="section-pill">
+            <i className="ri-chat-quote-line" /> {tag}
+          </span>
+          <h2>{title}</h2>
+        </div>
 
-      <div className="testimonials-grid">
-        {TESTIMONIALS.map((item) => (
-          <article key={item.name} className="testimonial-card">
-            <div className="stars" aria-label="5 de 5 estrelas">
-              ★★★★★
-            </div>
-            <p>{item.quote}</p>
-            <h3>{item.name}</h3>
-            <span>{item.role}</span>
-          </article>
-        ))}
+        <div className="testimonials-grid">
+          {testimonials.map((item) => {
+            const count = Math.min(5, Math.max(1, item.rating || 5));
+            const stars = '★'.repeat(count) + '☆'.repeat(5 - count);
+            return (
+              <article key={item.id} className="testimonial-card">
+                <div className="stars" aria-label={`${count} de 5 estrelas`}>
+                  {stars}
+                </div>
+                <p>&ldquo;{item.quote.replace(/^"+|"+$/g, '')}&rdquo;</p>
+                <div className="testimonial-author">
+                  <div className="testimonial-avatar" aria-hidden="true">
+                    {item.name.slice(0, 1).toUpperCase()}
+                  </div>
+                  <div>
+                    <h3>{item.name}</h3>
+                    <span>{item.role}</span>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

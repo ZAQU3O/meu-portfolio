@@ -1,33 +1,33 @@
-const SKILLS = [
-  { name: 'React', icon: 'ri-reactjs-line' },
-  { name: 'Next.js', icon: 'ri-terminal-box-line' },
-  { name: 'Node.js', icon: 'ri-nodejs-line' },
-  { name: 'TypeScript', icon: 'ri-code-box-line' },
-  { name: 'JavaScript', icon: 'ri-javascript-line' },
-  { name: 'PostgreSQL', icon: 'ri-database-line' },
-  { name: 'MongoDB', icon: 'ri-database-2-line' },
-  { name: 'HTML5 / CSS3', icon: 'ri-html5-line' },
-  { name: 'Git & GitHub', icon: 'ri-github-fill' },
-  { name: 'REST APIs', icon: 'ri-layout-line' },
-];
+import type { SkillItem } from '@/lib/settings-types';
 
-export function Skills() {
+interface SkillsProps {
+  tag: string;
+  title: string;
+  skills: SkillItem[];
+}
+
+export function Skills({ tag, title, skills }: SkillsProps) {
   return (
-    <section id="skills" className="skills-section">
-      <span className="section-pill">
-        <i className="ri-code-s-slash-line" /> Stack Tecnológico
-      </span>
-      <h2>Ferramentas que uso no dia a dia</h2>
+    <section id="skills" className="section-band section-surface-white">
+      <div className="container-wide">
+        <div className="section-heading">
+          <span className="section-pill">
+            <i className="ri-code-s-slash-line" /> {tag}
+          </span>
+          <h2>{title}</h2>
+        </div>
 
-      <div className="skills-grid">
-        {SKILLS.map((skill) => (
-          <div key={skill.name} className="skill-card">
-            <div className="skill-icon">
-              <i className={skill.icon} />
+        <div className="skills-grid">
+          {skills.map((skill) => (
+            <div key={skill.id} className="skill-card">
+              <div className="skill-icon">
+                <i className={skill.icon || 'ri-code-line'} />
+              </div>
+              <strong>{skill.name}</strong>
+              {skill.group && <span className="skill-group">{skill.group}</span>}
             </div>
-            <span>{skill.name}</span>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );

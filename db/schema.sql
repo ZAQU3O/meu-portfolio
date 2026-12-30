@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS projects (
 CREATE INDEX IF NOT EXISTS idx_projects_published_order
     ON projects (is_published, display_order ASC, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS site_settings (
+    key TEXT PRIMARY KEY,
+    value JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Seed inicial opcional (insere os 2 projetos atuais apenas se a tabela estiver vazia)
 INSERT INTO projects (
     title,

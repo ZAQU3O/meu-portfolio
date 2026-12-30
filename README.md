@@ -5,15 +5,19 @@ Portfólio profissional em **Next.js (App Router + TypeScript)** pronto para dep
 ## ✨ Principais Recursos
 
 ### Portfólio Público (`/`)
-- **Visual moderno e responsivo**: Navbar fixa com glassmorphism, menu mobile, destaque de seção ativa no scroll, Hero, Métricas, Sobre, Stack Tecnológico (10 ferramentas), Showcase de Projetos dinâmico, Depoimentos e Rodapé.
+- **Design moderno 100% full-width**: Layout fluido de ponta a ponta (sem moldura lateral), Hero Dark Studio ou Light Editorial com cor de destaque personalizável, Navbar glassmorphism fixa, Métricas, Serviços, Stack Tecnológico, Showcase de Projetos, Trajetória/Experiência, Depoimentos, Blocos Personalizados, FAQ em acordeão e Rodapé full-width.
 - **Showcase de Projetos Dinâmico**: Carrega os projetos publicados diretamente do **Neon Postgres** (com fallback inicial para ModaSaaS e Fit Way Academia caso o banco ainda não esteja conectado), com filtro automático por categoria, capa opcional ou ícone, tags de stack, bloco de **Resultados** e botão principal **Ver Projeto Online**.
 - **Privacidade garantida**: Projetos originados de repositórios privados do GitHub **nunca** têm a URL do código exposta no portfólio público — apenas o link do resultado online, resumo, tags e resultados.
 - **Bot de Atendimento → WhatsApp**: Em vez de formulário de email, o visitante conversa com um assistente guiado (Nome → Tipo de projeto → Detalhes → Prazo → Faixa de investimento) que gera um resumo pronto e abre o WhatsApp (`wa.me`) já preenchido.
 
-### Painel Administrativo (`/admin` e `/admin/login`)
+### Painel Administrativo CMS (`/admin` e `/admin/login`)
 - **Autenticação segura**: Login por email e senha validados no servidor com cookie `HttpOnly`, `Secure` (em produção), `SameSite=Lax` assinado via JWT (`jose`).
 - **Integração Server-Side com GitHub**: Lista seus repositórios **públicos e privados** usando `GITHUB_TOKEN` (que nunca é enviado ao navegador), com busca, filtros (Todos / Não importados / Privados / Públicos) e preenchimento automático ao selecionar um repositório.
 - **Gestão completa de projetos**: Criar projeto manual ou importar do GitHub, informar o **link do site publicado**, escrever resumo comercial e resultados, escolher imagem de capa ou ícone, publicar/ocultar com um clique, reordenar e excluir — com `revalidatePath('/')` imediato.
+- **Personalização completa do site (CMS no Neon `site_settings`)**:
+  - **Hero & Aparência**: alternar entre Hero *Dark Studio* e *Light Editorial*, escolher cor de destaque, editar textos, destaques, foto, logo e redes sociais.
+  - **Seções & Blocos Adicionáveis**: ligar/desligar qualquer seção do portfólio e adicionar **Blocos Personalizados** extras (claro, escuro ou cor de destaque) com CTA.
+  - **Conteúdo dinâmico**: adicionar/editar/remover Métricas, Serviços, Tecnologias do Stack, Trajetória/Experiência, Depoimentos, Perguntas Frequentes (FAQ) e opções/mensagens do **Bot WhatsApp**.
 
 ## 🧰 Tecnologias Utilizadas
 

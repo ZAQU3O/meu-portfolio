@@ -1,4 +1,8 @@
+import type { CSSProperties } from 'react';
 import { About } from '@/components/portfolio/About';
+import { CustomBlocksSection } from '@/components/portfolio/CustomBlocksSection';
+import { ExperienceSection } from '@/components/portfolio/ExperienceSection';
+import { FaqSection } from '@/components/portfolio/FaqSection';
 import { FloatingChatButton } from '@/components/portfolio/FloatingChatButton';
 import { Footer } from '@/components/portfolio/Footer';
 import { Hero } from '@/components/portfolio/Hero';
@@ -9,26 +13,64 @@ import { Skills } from '@/components/portfolio/Skills';
 import { Testimonials } from '@/components/portfolio/Testimonials';
 import { WhatsAppBot } from '@/components/portfolio/WhatsAppBot';
 import { getPublicProjects } from '@/lib/projects';
+import { getPortfolioConfig } from '@/lib/settings';
 
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const { projects } = await getPublicProjects();
+  const [{ projects }, config] = await Promise.all([getPublicProjects(), getPortfolioConfig()]);
+
+  const themeStyle = {
+    '--accent': config.appearance.accentColor || '#2563eb',
+  } as CSSProperties;
 
   return (
-    <div className="portfolio-shell">
-      <Navbar />
+    <div className="portfolio-root" style={themeStyle}>
+      <Navbar config={config} />
       <main>
-        <Hero />
-        <Metrics />
-        <About />
-        <Skills />
-        <ProjectsShowcase projects={projects} />
-        <Testimonials />
-        <WhatsAppBot />
+        <Hero config={config} />
+        {config.sections.showMetrics && config.metrics.length > 0 && (
+          <Metrics metrics={config.metrics} />
+        )}
+        {config.sections.showAbout && config.services.length > 0 && (
+          <About tag={config.aboutTag} title={config.aboutTitle} services={config.services} />
+        )}
+        {config.sections.showSkills && config.skills.length > 0 && (
+          <Skills tag={config.skillsTag} title={config.skillsTitle} skills={config.skills} />
+        )}
+        {config.sections.showProjects && (
+          <ProjectsShowcase
+            projects={projects}
+            tag={config.projectsTag}
+            title={config.projectsTitle}
+            subtitle={config.projectsSubtitle}
+            githubUrl={config.hero.githubUrl}
+          />
+        )}
+        {config.sections.showExperience && config.experiences.length > 0 && (
+          <ExperienceSection
+            tag={config.experienceTag}
+            title={config.experienceTitle}
+            experiences={config.experiences}
+          />
+        )}
+        {config.sections.showTestimonials && config.testimonials.length > 0 && (
+          <Testimonials
+            tag={config.testimonialsTag}
+            title={config.testimonialsTitle}
+            testimonials={config.testimonials}
+          />
+        )}
+        {config.sections.showCustomBlocks && config.customBlocks.length > 0 && (
+          <CustomBlocksSection blocks={config.customBlocks} />
+        )}
+        {config.sections.showFaq && config.faqs.length > 0 && (
+          <FaqSection tag={config.faqTag} title={config.faqTitle} faqs={config.faqs} />
+        )}
+        {config.sections.showContact && <WhatsAppBot bot={config.bot} logoUrl={config.hero.logoUrl} />}
       </main>
-      <Footer />
-      <FloatingChatButton />
+      <Footer config={config} />
+      {config.sections.showFloatingChat && config.sections.showContact && <FloatingChatButton />}
     </div>
   );
 }
