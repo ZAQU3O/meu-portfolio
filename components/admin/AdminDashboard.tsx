@@ -52,7 +52,7 @@ const SIDEBAR_ITEMS: Array<{
       { id: 'sections', label: 'Seções, Vitrine & Blocos', icon: 'ri-layout-grid-line' },
       { id: 'metrics-services', label: 'Métricas & Serviços', icon: 'ri-bar-chart-box-line' },
       { id: 'skills-experience', label: 'Stack & Trajetória', icon: 'ri-code-s-slash-line' },
-      { id: 'testimonials-faq', label: 'Depoimentos & FAQ', icon: 'ri-chat-quote-line' },
+      { id: 'companies-faq', label: 'Empresas & FAQ', icon: 'ri-building-2-line' },
       { id: 'bot', label: 'Bot WhatsApp', icon: 'ri-whatsapp-line' },
       { id: 'status-seo', label: 'Avisos, SEO & Sistema', icon: 'ri-settings-4-line' },
     ],
@@ -454,7 +454,7 @@ export function AdminDashboard({
               {activeTab === 'sections' && 'Seções, Vitrine & Blocos'}
               {activeTab === 'metrics-services' && 'Métricas & Serviços'}
               {activeTab === 'skills-experience' && 'Stack Tecnológico & Trajetória'}
-              {activeTab === 'testimonials-faq' && 'Depoimentos & FAQ'}
+              {activeTab === 'companies-faq' && 'Empresas, Marcas & FAQ'}
               {activeTab === 'bot' && 'Configurações do Bot WhatsApp'}
               {activeTab === 'status-seo' && 'Avisos, Manutenção, SEO & Sistema'}
             </h1>

@@ -28,6 +28,12 @@ export function Navbar({ config }: NavbarProps) {
     if (config.sections.showExperience && config.experiences.length > 0) {
       items.push({ href: '#experience', label: 'Trajetória' });
     }
+    if (
+      config.sections.showCompanies &&
+      config.companies.some((c) => c.visible && c.name.trim())
+    ) {
+      items.push({ href: '#companies', label: 'Empresas' });
+    }
     if (config.sections.showFaq && config.faqs.length > 0) {
       items.push({ href: '#faq', label: 'FAQ' });
     }

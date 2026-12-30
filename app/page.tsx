@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { About } from '@/components/portfolio/About';
 import { AnnouncementBar } from '@/components/portfolio/AnnouncementBar';
+import { CompaniesSection } from '@/components/portfolio/CompaniesSection';
 import { CustomBlocksSection } from '@/components/portfolio/CustomBlocksSection';
 import { ExperienceSection } from '@/components/portfolio/ExperienceSection';
 import { FaqSection } from '@/components/portfolio/FaqSection';
@@ -14,7 +15,6 @@ import { Navbar } from '@/components/portfolio/Navbar';
 import { PageViewTracker } from '@/components/portfolio/PageViewTracker';
 import { ProjectsShowcase } from '@/components/portfolio/ProjectsShowcase';
 import { Skills } from '@/components/portfolio/Skills';
-import { Testimonials } from '@/components/portfolio/Testimonials';
 import { WhatsAppBot } from '@/components/portfolio/WhatsAppBot';
 import { getPublicProjects } from '@/lib/projects';
 import { getPortfolioConfig } from '@/lib/settings';
@@ -76,13 +76,15 @@ export default async function HomePage() {
             experiences={config.experiences}
           />
         )}
-        {config.sections.showTestimonials && config.testimonials.length > 0 && (
-          <Testimonials
-            tag={config.testimonialsTag}
-            title={config.testimonialsTitle}
-            testimonials={config.testimonials}
-          />
-        )}
+        {config.sections.showCompanies &&
+          config.companies.some((c) => c.visible && c.name.trim()) && (
+            <CompaniesSection
+              tag={config.companiesTag}
+              title={config.companiesTitle}
+              subtitle={config.companiesSubtitle}
+              companies={config.companies}
+            />
+          )}
         {config.sections.showCustomBlocks && config.customBlocks.length > 0 && (
           <CustomBlocksSection blocks={config.customBlocks} />
         )}

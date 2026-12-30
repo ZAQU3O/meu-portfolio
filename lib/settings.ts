@@ -61,7 +61,7 @@ export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
     showSkills: true,
     showProjects: true,
     showExperience: true,
-    showTestimonials: true,
+    showCompanies: true,
     showFaq: true,
     showCustomBlocks: true,
     showContact: true,
@@ -146,34 +146,11 @@ export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
         'Modernização da presença digital de empresas com sites responsivos, fluxos de captação de leads integrados ao WhatsApp e otimização de SEO técnico.',
     },
   ],
-  testimonialsTag: 'Depoimentos',
-  testimonialsTitle: 'Resultados que geram confiança',
-  testimonials: [
-    {
-      id: 't-1',
-      quote:
-        'A entrega foi muito acima do esperado. O novo fluxo do nosso site melhorou a conversão e reduziu dúvidas no atendimento.',
-      name: 'Mariana Alves',
-      role: 'Gestora Comercial',
-      rating: 5,
-    },
-    {
-      id: 't-2',
-      quote:
-        'Comunicação clara, prazos organizados e código limpo. O projeto saiu com qualidade e sem surpresas.',
-      name: 'Rafael Costa',
-      role: 'Fundador de Startup',
-      rating: 5,
-    },
-    {
-      id: 't-3',
-      quote:
-        'O sistema ficou rápido e fácil de usar. Nosso time adotou a plataforma no primeiro dia sem fricção.',
-      name: 'Juliana Pereira',
-      role: 'Coordenadora de Operações',
-      rating: 5,
-    },
-  ],
+  companiesTag: 'Empresas & Marcas',
+  companiesTitle: 'Empresas que já atendi e marcas que construo',
+  companiesSubtitle:
+    'Negócios próprios, clientes atendidos e parcerias onde atuei com desenvolvimento e estratégia digital.',
+  companies: [],
   faqTag: 'Dúvidas Frequentes',
   faqTitle: 'Como funciona para fecharmos seu projeto',
   faqs: [
@@ -272,9 +249,9 @@ function mergeConfig(partial: Partial<PortfolioConfig> | null | undefined): Port
     experiences: Array.isArray(partial.experiences)
       ? partial.experiences
       : DEFAULT_PORTFOLIO_CONFIG.experiences,
-    testimonials: Array.isArray(partial.testimonials)
-      ? partial.testimonials
-      : DEFAULT_PORTFOLIO_CONFIG.testimonials,
+    companies: Array.isArray(partial.companies)
+      ? partial.companies
+      : DEFAULT_PORTFOLIO_CONFIG.companies,
     faqs: Array.isArray(partial.faqs) ? partial.faqs : DEFAULT_PORTFOLIO_CONFIG.faqs,
     customBlocks: Array.isArray(partial.customBlocks)
       ? partial.customBlocks

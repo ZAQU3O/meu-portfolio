@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import { BrandLogo, DEFAULT_LOGO_SVG_PATH } from '@/components/brand/BrandLogo';
 import { IntroSplash } from '@/components/portfolio/IntroSplash';
 import type {
+  CompanyItem,
+  CompanyRelationship,
   CustomBlockItem,
   ExperienceItem,
   FaqItem,
@@ -12,7 +14,6 @@ import type {
   SectionToggles,
   ServiceItem,
   SkillItem,
-  TestimonialItem,
 } from '@/lib/settings-types';
 import { ImageUploadField } from './ImageUploadField';
 
@@ -21,7 +22,7 @@ export type SettingsTabKey =
   | 'sections'
   | 'metrics-services'
   | 'skills-experience'
-  | 'testimonials-faq'
+  | 'companies-faq'
   | 'bot'
   | 'status-seo';
 
@@ -46,7 +47,11 @@ const SECTION_META: Array<{ key: keyof SectionToggles; label: string; desc: stri
   { key: 'showSkills', label: 'Stack Tecnológico', desc: 'Grid com ferramentas e tecnologias.' },
   { key: 'showProjects', label: 'Showcase de Projetos', desc: 'Vitrine dinâmica gerenciada na aba Projetos.' },
   { key: 'showExperience', label: 'Trajetória / Experiência', desc: 'Linha do tempo profissional e entregas.' },
-  { key: 'showTestimonials', label: 'Depoimentos', desc: 'Avaliações de clientes com estrelas.' },
+  {
+    key: 'showCompanies',
+    label: 'Empresas & Marcas',
+    desc: 'Empresas atendidas e marcas próprias (fica oculta enquanto não houver itens visíveis).',
+  },
   { key: 'showCustomBlocks', label: 'Blocos Personalizados', desc: 'Seções livres adicionadas abaixo.' },
   { key: 'showFaq', label: 'Perguntas Frequentes (FAQ)', desc: 'Acordeão de dúvidas antes do contato.' },
   { key: 'showContact', label: 'Bot de Atendimento WhatsApp', desc: 'Chat interativo de qualificação na seção Contato.' },
@@ -1097,28 +1102,31 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
     );
   }
 
-  /* -------------------- TAB: TESTIMONIALS & FAQ -------------------- */
-  if (tab === 'testimonials-faq') {
-    const addTestimonial = () => {
-      const next: TestimonialItem = {
-        id: makeId('t'),
-        name: 'Nome do Cliente',
-        role: 'Cargo / Empresa',
-        quote: 'Depoimento sobre a entrega e resultados do projeto.',
-        rating: 5,
+  /* -------------------- TAB: COMPANIES & FAQ -------------------- */
+  if (tab === 'companies-faq') {
+    const addCompany = () => {
+      const next: CompanyItem = {
+        id: makeId('co'),
+        name: '',
+        relationship: 'client',
+        segment: '',
+        description: '',
+        logoUrl: '',
+        websiteUrl: '',
+        visible: true,
       };
-      onChange({ ...config, testimonials: [...config.testimonials, next] });
+      onChange({ ...config, companies: [...config.companies, next] });
     };
 
-    const updateTestimonial = (id: string, patch: Partial<TestimonialItem>) => {
+    const updateCompany = (id: string, patch: Partial<CompanyItem>) => {
       onChange({
         ...config,
-        testimonials: config.testimonials.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+        companies: config.companies.map((c) => (c.id === id ? { ...c, ...patch } : c)),
       });
     };
 
-    const removeTestimonial = (id: string) => {
-      onChange({ ...config, testimonials: config.testimonials.filter((t) => t.id !== id) });
+    const removeCompany = (id: string) => {
+      onChange({ ...config, companies: config.companies.filter((c) => c.id !== id) });
     };
 
     const addFaq = () => {
@@ -1146,56 +1154,147 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         <div className="cms-card">
           <div className="cms-card-header-row">
             <div>
-              <h3>Depoimentos de Clientes</h3>
-              <p className="cms-card-desc">Gerencie avaliações exibidas com estrelas no site.</p>
+              <h3>Empresas &amp; Marcas</h3>
+              <p className="cms-card-desc">
+                Mostre empresas que você já atendeu e marcas das quais é dono/fundador. Enquanto não
+                houver nenhuma empresa visível cadastrada, esta seção fica automaticamente oculta no
+                portfólio.
+              </p>
             </div>
-            <button type="button" className="admin-btn-primary small" onClick={addTestimonial}>
-              <i className="ri-add-line" /> Adicionar Depoimento
+            <button type="button" className="admin-btn-primary small" onClick={addCompany}>
+              <i className="ri-add-line" /> Adicionar Empresa / Marca
             </button>
           </div>
 
-          <div className="cms-repeater-list">
-            {config.testimonials.map((item, idx) => (
-              <div key={item.id} className="cms-repeater-item">
-                <div className="cms-repeater-head">
-                  <strong>Depoimento #{idx + 1}</strong>
-                  <button
-                    type="button"
-                    className="admin-btn-danger small"
-                    onClick={() => removeTestimonial(item.id)}
-                  >
-                    <i className="ri-delete-bin-line" />
-                  </button>
-                </div>
-                <div className="admin-form-grid">
-                  <div className="admin-field">
-                    <label>Nome</label>
-                    <input
-                      type="text"
-                      value={item.name}
-                      onChange={(e) => updateTestimonial(item.id, { name: e.target.value })}
-                    />
-                  </div>
-                  <div className="admin-field">
-                    <label>Cargo / Empresa</label>
-                    <input
-                      type="text"
-                      value={item.role}
-                      onChange={(e) => updateTestimonial(item.id, { role: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <div className="admin-field">
-                  <label>Depoimento</label>
-                  <textarea
-                    rows={2}
-                    value={item.quote}
-                    onChange={(e) => updateTestimonial(item.id, { quote: e.target.value })}
-                  />
-                </div>
-              </div>
-            ))}
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label>Tag da Seção</label>
+              <input
+                type="text"
+                value={config.companiesTag}
+                onChange={(e) => onChange({ ...config, companiesTag: e.target.value })}
+              />
+            </div>
+            <div className="admin-field">
+              <label>Título da Seção</label>
+              <input
+                type="text"
+                value={config.companiesTitle}
+                onChange={(e) => onChange({ ...config, companiesTitle: e.target.value })}
+              />
+            </div>
           </div>
+
+          <div className="admin-field">
+            <label>Subtítulo da Seção</label>
+            <input
+              type="text"
+              value={config.companiesSubtitle}
+              onChange={(e) => onChange({ ...config, companiesSubtitle: e.target.value })}
+            />
+          </div>
+
+          {config.companies.length === 0 ? (
+            <div className="cms-empty-inline">
+              Nenhuma empresa ou marca cadastrada ainda — a seção está oculta no portfólio público.
+              Clique em &ldquo;Adicionar Empresa / Marca&rdquo; quando quiser ativá-la.
+            </div>
+          ) : (
+            <div className="cms-repeater-list">
+              {config.companies.map((company, idx) => (
+                <div key={company.id} className="cms-repeater-item">
+                  <div className="cms-repeater-head">
+                    <strong>{company.name.trim() || `Empresa / Marca #${idx + 1}`}</strong>
+                    <div className="cms-repeater-actions">
+                      <label className="admin-checkbox compact">
+                        <input
+                          type="checkbox"
+                          checked={company.visible}
+                          onChange={(e) => updateCompany(company.id, { visible: e.target.checked })}
+                        />
+                        <span>Visível</span>
+                      </label>
+                      <button
+                        type="button"
+                        className="admin-btn-danger small"
+                        onClick={() => removeCompany(company.id)}
+                      >
+                        <i className="ri-delete-bin-line" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <ImageUploadField
+                    label="Logo da Empresa / Marca (opcional — se vazio, exibe iniciais)"
+                    value={company.logoUrl}
+                    onChange={(url) => updateCompany(company.id, { logoUrl: url })}
+                    maxWidth={256}
+                    preferPng
+                  />
+
+                  <div className="admin-form-grid">
+                    <div className="admin-field">
+                      <label>Nome da Empresa / Marca *</label>
+                      <input
+                        type="text"
+                        value={company.name}
+                        onChange={(e) => updateCompany(company.id, { name: e.target.value })}
+                        placeholder="Ex: ModaSaaS, Espaço Educa, Alto Padrão..."
+                      />
+                    </div>
+                    <div className="admin-field">
+                      <label>Tipo de Vínculo</label>
+                      <select
+                        className="cms-select"
+                        value={company.relationship}
+                        onChange={(e) =>
+                          updateCompany(company.id, {
+                            relationship: e.target.value as CompanyRelationship,
+                          })
+                        }
+                      >
+                        <option value="owner">Fundador / Empresa Própria</option>
+                        <option value="client">Cliente Atendido</option>
+                        <option value="partner">Parceiro / Projeto</option>
+                        <option value="team">Equipe / Atuação</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="admin-form-grid">
+                    <div className="admin-field">
+                      <label>Segmento</label>
+                      <input
+                        type="text"
+                        value={company.segment}
+                        onChange={(e) => updateCompany(company.id, { segment: e.target.value })}
+                        placeholder="Ex: Educação, Imobiliário, Saúde, SaaS"
+                      />
+                    </div>
+                    <div className="admin-field">
+                      <label>Site ou Instagram (opcional)</label>
+                      <input
+                        type="url"
+                        value={company.websiteUrl}
+                        onChange={(e) => updateCompany(company.id, { websiteUrl: e.target.value })}
+                        placeholder="https://..."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="admin-field">
+                    <label>Resumo da atuação / entrega</label>
+                    <textarea
+                      rows={2}
+                      value={company.description}
+                      onChange={(e) => updateCompany(company.id, { description: e.target.value })}
+                      placeholder="Ex: Criação da plataforma web de matrículas e automação do atendimento."
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="cms-card">

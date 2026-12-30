@@ -20,12 +20,17 @@ export interface SkillItem {
   group: string;
 }
 
-export interface TestimonialItem {
+export type CompanyRelationship = 'owner' | 'client' | 'partner' | 'team';
+
+export interface CompanyItem {
   id: string;
   name: string;
-  role: string;
-  quote: string;
-  rating: number;
+  relationship: CompanyRelationship;
+  segment: string;
+  description: string;
+  logoUrl: string;
+  websiteUrl: string;
+  visible: boolean;
 }
 
 export interface ExperienceItem {
@@ -59,7 +64,7 @@ export interface SectionToggles {
   showSkills: boolean;
   showProjects: boolean;
   showExperience: boolean;
-  showTestimonials: boolean;
+  showCompanies: boolean;
   showFaq: boolean;
   showCustomBlocks: boolean;
   showContact: boolean;
@@ -153,9 +158,10 @@ export interface PortfolioConfig {
   experienceTag: string;
   experienceTitle: string;
   experiences: ExperienceItem[];
-  testimonialsTag: string;
-  testimonialsTitle: string;
-  testimonials: TestimonialItem[];
+  companiesTag: string;
+  companiesTitle: string;
+  companiesSubtitle: string;
+  companies: CompanyItem[];
   faqTag: string;
   faqTitle: string;
   faqs: FaqItem[];
