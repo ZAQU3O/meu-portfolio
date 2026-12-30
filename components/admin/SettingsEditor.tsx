@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrandLogo, DEFAULT_LOGO_SVG_PATH } from '@/components/brand/BrandLogo';
 import { IntroSplash } from '@/components/portfolio/IntroSplash';
+import { Pagination } from '@/components/ui/Pagination';
 import type {
   CompanyItem,
   CompanyRelationship,
@@ -18,13 +19,19 @@ import type {
 import { ImageUploadField } from './ImageUploadField';
 
 export type SettingsTabKey =
-  | 'hero'
+  | 'identity'
+  | 'hero-copy'
   | 'sections'
-  | 'metrics-services'
-  | 'skills-experience'
-  | 'companies-faq'
+  | 'metrics'
+  | 'services'
+  | 'skills'
+  | 'experience'
+  | 'companies'
+  | 'faq'
+  | 'custom-blocks'
   | 'bot'
-  | 'status-seo';
+  | 'announcements'
+  | 'seo-system';
 
 interface SettingsEditorProps {
   tab: SettingsTabKey;
@@ -33,10 +40,10 @@ interface SettingsEditorProps {
 }
 
 const ACCENT_PRESETS = [
+  { name: 'Roxo Studio', color: '#7c3aed' },
   { name: 'Azul Royal', color: '#2563eb' },
   { name: 'Índigo', color: '#4f46e5' },
   { name: 'Esmeralda', color: '#10b981' },
-  { name: 'Roxo Studio', color: '#7c3aed' },
   { name: 'Laranja', color: '#ea580c' },
   { name: 'Grafite', color: '#111111' },
 ];
@@ -45,16 +52,16 @@ const SECTION_META: Array<{ key: keyof SectionToggles; label: string; desc: stri
   { key: 'showMetrics', label: 'Faixa de Métricas', desc: 'Indicadores numéricos logo abaixo do Hero.' },
   { key: 'showAbout', label: 'Serviços / Especialidades', desc: 'Cards com suas frentes de atuação.' },
   { key: 'showSkills', label: 'Stack Tecnológico', desc: 'Grid com ferramentas e tecnologias.' },
-  { key: 'showProjects', label: 'Showcase de Projetos', desc: 'Vitrine dinâmica gerenciada na aba Projetos.' },
+  { key: 'showProjects', label: 'Showcase de Projetos', desc: 'Vitrine dinâmica gerenciada na página Meus Projetos.' },
   { key: 'showExperience', label: 'Trajetória / Experiência', desc: 'Linha do tempo profissional e entregas.' },
   {
     key: 'showCompanies',
     label: 'Empresas & Marcas',
     desc: 'Empresas atendidas e marcas próprias (fica oculta enquanto não houver itens visíveis).',
   },
-  { key: 'showCustomBlocks', label: 'Blocos Personalizados', desc: 'Seções livres adicionadas abaixo.' },
+  { key: 'showCustomBlocks', label: 'Blocos Personalizados', desc: 'Seções livres adicionadas na página Blocos.' },
   { key: 'showFaq', label: 'Perguntas Frequentes (FAQ)', desc: 'Acordeão de dúvidas antes do contato.' },
-  { key: 'showContact', label: 'Bot de Atendimento WhatsApp', desc: 'Chat interativo de qualificação na seção Contato.' },
+  { key: 'showContact', label: 'Bot de Atendimento WhatsApp', desc: 'Chat interativo + captura de leads na seção Contato.' },
   { key: 'showFloatingChat', label: 'Botão Flutuante WhatsApp', desc: 'Atalho fixo no canto inferior direito.' },
 ];
 
@@ -69,14 +76,30 @@ function linesToArray(text: string): string[] {
     .filter(Boolean);
 }
 
+function slicePage<T>(items: T[], page: number, pageSize: number): { safePage: number; slice: T[]; startIndex: number } {
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  return {
+    safePage,
+    startIndex,
+    slice: items.slice(startIndex, startIndex + pageSize),
+  };
+}
+
 export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [listPage, setListPage] = useState(1);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [generatedHash, setGeneratedHash] = useState<string | null>(null);
   const [hashError, setHashError] = useState<string | null>(null);
   const [hashCopied, setHashCopied] = useState(false);
   const [previewIntro, setPreviewIntro] = useState(false);
+
+  useEffect(() => {
+    setListPage(1);
+  }, [tab]);
 
   const updateHero = (patch: Partial<PortfolioConfig['hero']>) => {
     onChange({ ...config, hero: { ...config.hero, ...patch } });
@@ -134,7 +157,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         return;
       }
       onChange({ ...config, ...parsed });
-      setImportStatus('Backup carregado no editor! Clique em "Salvar e Publicar" no topo para aplicar.');
+      setImportStatus('Backup carregado! Clique em "Salvar e Publicar" para aplicar.');
     } catch {
       setImportStatus('Não foi possível ler o arquivo JSON.');
     } finally {
@@ -165,16 +188,15 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
     }
   };
 
-  /* -------------------- TAB: LOGO, HERO & APPEARANCE -------------------- */
-  if (tab === 'hero') {
+  /* -------------------- 1. IDENTIDADE & TEMA -------------------- */
+  if (tab === 'identity') {
     const isDarkPreview = config.appearance.heroStyle === 'dark-studio';
     return (
       <div className="cms-stack">
         <div className="cms-card">
           <h3>Pré-visualização em Tempo Real</h3>
           <p className="cms-card-desc">
-            Veja instantaneamente como o estilo do Hero, logo, título e cor de destaque aparecem
-            para seus visitantes.
+            Veja instantaneamente como logo, tema do Hero e cor de destaque aparecem no site.
           </p>
           <div
             className={`hero-mini-preview ${isDarkPreview ? 'is-dark' : 'is-light'}`}
@@ -218,12 +240,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         </div>
 
         <div className="cms-card">
-          <h3>Logo, Foto Principal e Aparência</h3>
-          <p className="cms-card-desc">
-            Envie uma nova logo (atualiza Navbar, Bot, Rodapé e Favicon automaticamente) ou troque a
-            foto do Hero e o tema visual.
-          </p>
-
+          <h3>Logo, Foto Principal e Tema</h3>
           <div className="admin-form-grid">
             <ImageUploadField
               label="Logo do Portfólio (SVG Q com ponto roxo padrão)"
@@ -232,7 +249,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
               defaultUrl={DEFAULT_LOGO_SVG_PATH}
               maxWidth={256}
               preferPng
-              helperText="Padrão: SVG Q animado (? → Q) com ponto roxo. Você também pode enviar outra imagem."
+              helperText="Atualiza Navbar, Bot, Rodapé e Favicon automaticamente."
             />
 
             <ImageUploadField
@@ -241,7 +258,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
               onChange={(url) => updateHero({ avatarUrl: url })}
               defaultUrl="/imgs/TCA_9222.jpg"
               maxWidth={960}
-              helperText="Envie direto do computador ou informe uma URL."
+              helperText="Envie direto do computador ou cole uma URL."
             />
           </div>
 
@@ -254,7 +271,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
                   className={config.appearance.heroStyle === 'dark-studio' ? 'active' : ''}
                   onClick={() => updateAppearance({ heroStyle: 'dark-studio' })}
                 >
-                  <i className="ri-moon-clear-line" /> Dark Studio (Premium)
+                  <i className="ri-moon-clear-line" /> Dark Studio
                 </button>
                 <button
                   type="button"
@@ -302,9 +319,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
                 <input
                   type="checkbox"
                   checked={config.appearance.showIntroAnimation}
-                  onChange={(e) =>
-                    updateAppearance({ showIntroAnimation: e.target.checked })
-                  }
+                  onChange={(e) => updateAppearance({ showIntroAnimation: e.target.checked })}
                 />
                 <span>Exibir animação ? → Q ao abrir o portfólio</span>
               </label>
@@ -328,9 +343,16 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
             />
           )}
         </div>
+      </div>
+    );
+  }
 
+  /* -------------------- 2. HERO, TEXTOS & REDES SOCIAIS -------------------- */
+  if (tab === 'hero-copy') {
+    return (
+      <div className="cms-stack">
         <div className="cms-card">
-          <h3>Textos do Hero e Currículo</h3>
+          <h3>Textos da Apresentação Principal (Hero)</h3>
           <div className="admin-form-grid">
             <div className="admin-field">
               <label>Nome da Marca / Navbar</label>
@@ -388,32 +410,12 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
               />
             </div>
             <div className="admin-field">
-              <label>Botão Secundário (GitHub)</label>
-              <input
-                type="text"
-                value={config.hero.secondaryCtaLabel}
-                onChange={(e) => updateHero({ secondaryCtaLabel: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>Link do Currículo / Media Kit PDF (opcional)</label>
+              <label>Link do Currículo / PDF (opcional)</label>
               <input
                 type="url"
                 value={config.hero.resumeUrl}
                 onChange={(e) => updateHero({ resumeUrl: e.target.value })}
-                placeholder="https://drive.google.com/... (se preenchido, exibe botão no Hero e Rodapé)"
-              />
-            </div>
-            <div className="admin-field">
-              <label>Texto do Botão de Currículo</label>
-              <input
-                type="text"
-                value={config.hero.resumeLabel}
-                onChange={(e) => updateHero({ resumeLabel: e.target.value })}
-                placeholder="Baixar Currículo"
+                placeholder="https://drive.google.com/..."
               />
             </div>
           </div>
@@ -467,7 +469,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
           </div>
 
           <div className="admin-field">
-            <label>Texto de Copyright no Rodapé</label>
+            <label>Copyright no Rodapé</label>
             <input
               type="text"
               value={config.footerCopyright}
@@ -479,122 +481,14 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
     );
   }
 
-  /* -------------------- TAB: SECTIONS, SHOWCASE EMPTY STATE & CUSTOM BLOCKS -------------------- */
+  /* -------------------- 3. SEÇÕES & VITRINE -------------------- */
   if (tab === 'sections') {
-    const addBlock = () => {
-      const next: CustomBlockItem = {
-        id: makeId('blk'),
-        eyebrow: 'Destaque',
-        title: 'Novo Bloco Personalizado',
-        content: 'Use este espaço para divulgar um serviço especial, mentoria, disponibilidade ou anúncio.',
-        ctaLabel: 'Falar no WhatsApp',
-        ctaUrl: '#contact',
-        theme: 'accent',
-        visible: true,
-      };
-      onChange({ ...config, customBlocks: [...config.customBlocks, next] });
-    };
-
-    const updateBlock = (id: string, patch: Partial<CustomBlockItem>) => {
-      onChange({
-        ...config,
-        customBlocks: config.customBlocks.map((b) => (b.id === id ? { ...b, ...patch } : b)),
-      });
-    };
-
-    const removeBlock = (id: string) => {
-      onChange({
-        ...config,
-        customBlocks: config.customBlocks.filter((b) => b.id !== id),
-      });
-    };
-
     return (
       <div className="cms-stack">
         <div className="cms-card">
-          <h3>Vitrine de Projetos &amp; Mensagem Alternativa (quando todos estiverem ocultos)</h3>
-          <p className="cms-card-desc">
-            Edite os textos do cabeçalho da seção Projetos e defina o que os visitantes verão caso
-            você oculte todos os projetos publicados.
-          </p>
-
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>Tag da Seção Projetos</label>
-              <input
-                type="text"
-                value={config.projectsTag}
-                onChange={(e) => onChange({ ...config, projectsTag: e.target.value })}
-              />
-            </div>
-            <div className="admin-field">
-              <label>Título da Seção Projetos</label>
-              <input
-                type="text"
-                value={config.projectsTitle}
-                onChange={(e) => onChange({ ...config, projectsTitle: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="admin-field">
-            <label>Subtítulo da Seção Projetos</label>
-            <textarea
-              rows={2}
-              value={config.projectsSubtitle}
-              onChange={(e) => onChange({ ...config, projectsSubtitle: e.target.value })}
-            />
-          </div>
-
-          <div className="cms-subbox">
-            <strong>
-              <i className="ri-eye-off-line" /> Mensagem alternativa quando todos os projetos
-              estiverem ocultos
-            </strong>
-            <div className="admin-field">
-              <label>Título Alternativo</label>
-              <input
-                type="text"
-                value={config.projectsEmptyState.title}
-                onChange={(e) => updateProjectsEmpty({ title: e.target.value })}
-                placeholder="Ex: Novos cases em atualização"
-              />
-            </div>
-            <div className="admin-field">
-              <label>Mensagem Alternativa</label>
-              <textarea
-                rows={2}
-                value={config.projectsEmptyState.message}
-                onChange={(e) => updateProjectsEmpty({ message: e.target.value })}
-              />
-            </div>
-            <div className="admin-form-grid">
-              <div className="admin-field">
-                <label>Texto do Botão (opcional)</label>
-                <input
-                  type="text"
-                  value={config.projectsEmptyState.ctaLabel}
-                  onChange={(e) => updateProjectsEmpty({ ctaLabel: e.target.value })}
-                  placeholder="Ver demonstrações no WhatsApp"
-                />
-              </div>
-              <div className="admin-field">
-                <label>Link do Botão</label>
-                <input
-                  type="text"
-                  value={config.projectsEmptyState.ctaUrl}
-                  onChange={(e) => updateProjectsEmpty({ ctaUrl: e.target.value })}
-                  placeholder="#contact"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="cms-card">
           <h3>Visibilidade das Seções do Portfólio</h3>
           <p className="cms-card-desc">
-            Ative ou oculte qualquer seção do portfólio público com um clique.
+            Ative ou oculte cada seção do site público independentemente.
           </p>
 
           <div className="cms-toggle-grid">
@@ -616,122 +510,88 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         </div>
 
         <div className="cms-card">
-          <div className="cms-card-header-row">
-            <div>
-              <h3>Blocos Personalizados Adicionáveis</h3>
-              <p className="cms-card-desc">
-                Adicione novos banners ou seções extras ao seu portfólio (ex: diagnóstico gratuito,
-                vagas, certificações ou processo de trabalho).
-              </p>
+          <h3>Textos da Vitrine &amp; Mensagem Alternativa (Projetos Ocultos)</h3>
+          <p className="cms-card-desc">
+            Configure o cabeçalho da vitrine de projetos e o que será exibido se você ocultar todos
+            os projetos.
+          </p>
+
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label>Tag da Vitrine</label>
+              <input
+                type="text"
+                value={config.projectsTag}
+                onChange={(e) => onChange({ ...config, projectsTag: e.target.value })}
+              />
             </div>
-            <button type="button" className="admin-btn-primary small" onClick={addBlock}>
-              <i className="ri-add-line" /> Adicionar Bloco
-            </button>
+            <div className="admin-field">
+              <label>Título da Vitrine</label>
+              <input
+                type="text"
+                value={config.projectsTitle}
+                onChange={(e) => onChange({ ...config, projectsTitle: e.target.value })}
+              />
+            </div>
           </div>
 
-          {config.customBlocks.length === 0 ? (
-            <div className="cms-empty-inline">
-              Nenhum bloco personalizado adicionado ainda. Clique em &ldquo;Adicionar Bloco&rdquo; para criar o primeiro.
+          <div className="admin-field">
+            <label>Subtítulo da Vitrine</label>
+            <textarea
+              rows={2}
+              value={config.projectsSubtitle}
+              onChange={(e) => onChange({ ...config, projectsSubtitle: e.target.value })}
+            />
+          </div>
+
+          <div className="cms-subbox">
+            <strong>
+              <i className="ri-eye-off-line" /> Mensagem alternativa quando todos os projetos
+              estiverem ocultos
+            </strong>
+            <div className="admin-field">
+              <label>Título Alternativo</label>
+              <input
+                type="text"
+                value={config.projectsEmptyState.title}
+                onChange={(e) => updateProjectsEmpty({ title: e.target.value })}
+              />
             </div>
-          ) : (
-            <div className="cms-repeater-list">
-              {config.customBlocks.map((block, index) => (
-                <div key={block.id} className="cms-repeater-item">
-                  <div className="cms-repeater-head">
-                    <strong>Bloco #{index + 1}</strong>
-                    <div className="cms-repeater-actions">
-                      <label className="admin-checkbox compact">
-                        <input
-                          type="checkbox"
-                          checked={block.visible}
-                          onChange={(e) => updateBlock(block.id, { visible: e.target.checked })}
-                        />
-                        <span>Visível</span>
-                      </label>
-                      <button
-                        type="button"
-                        className="admin-btn-danger small"
-                        onClick={() => removeBlock(block.id)}
-                      >
-                        <i className="ri-delete-bin-line" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="admin-form-grid">
-                    <div className="admin-field">
-                      <label>Tag (Eyebrow)</label>
-                      <input
-                        type="text"
-                        value={block.eyebrow}
-                        onChange={(e) => updateBlock(block.id, { eyebrow: e.target.value })}
-                      />
-                    </div>
-                    <div className="admin-field">
-                      <label>Tema Visual</label>
-                      <select
-                        className="cms-select"
-                        value={block.theme}
-                        onChange={(e) =>
-                          updateBlock(block.id, {
-                            theme: e.target.value as CustomBlockItem['theme'],
-                          })
-                        }
-                      >
-                        <option value="accent">Cor de Destaque</option>
-                        <option value="dark">Escuro (Obsidian)</option>
-                        <option value="light">Claro Minimalista</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="admin-field">
-                    <label>Título do Bloco</label>
-                    <input
-                      type="text"
-                      value={block.title}
-                      onChange={(e) => updateBlock(block.id, { title: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="admin-field">
-                    <label>Texto / Conteúdo</label>
-                    <textarea
-                      rows={2}
-                      value={block.content}
-                      onChange={(e) => updateBlock(block.id, { content: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="admin-form-grid">
-                    <div className="admin-field">
-                      <label>Texto do Botão (opcional)</label>
-                      <input
-                        type="text"
-                        value={block.ctaLabel}
-                        onChange={(e) => updateBlock(block.id, { ctaLabel: e.target.value })}
-                      />
-                    </div>
-                    <div className="admin-field">
-                      <label>Link do Botão (ex: #contact ou https://...)</label>
-                      <input
-                        type="text"
-                        value={block.ctaUrl}
-                        onChange={(e) => updateBlock(block.id, { ctaUrl: e.target.value })}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className="admin-field">
+              <label>Mensagem Alternativa</label>
+              <textarea
+                rows={2}
+                value={config.projectsEmptyState.message}
+                onChange={(e) => updateProjectsEmpty({ message: e.target.value })}
+              />
             </div>
-          )}
+            <div className="admin-form-grid">
+              <div className="admin-field">
+                <label>Texto do Botão (opcional)</label>
+                <input
+                  type="text"
+                  value={config.projectsEmptyState.ctaLabel}
+                  onChange={(e) => updateProjectsEmpty({ ctaLabel: e.target.value })}
+                />
+              </div>
+              <div className="admin-field">
+                <label>Link do Botão</label>
+                <input
+                  type="text"
+                  value={config.projectsEmptyState.ctaUrl}
+                  onChange={(e) => updateProjectsEmpty({ ctaUrl: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
-  /* -------------------- TAB: METRICS & SERVICES -------------------- */
-  if (tab === 'metrics-services') {
+  /* -------------------- 4. MÉTRICAS (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'metrics') {
+    const PAGE_SIZE = 6;
     const addMetric = () => {
       const next: MetricItem = {
         id: makeId('m'),
@@ -739,7 +599,9 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         label: 'Novo indicador',
         icon: 'ri-award-line',
       };
-      onChange({ ...config, metrics: [...config.metrics, next] });
+      const updated = [...config.metrics, next];
+      onChange({ ...config, metrics: updated });
+      setListPage(Math.ceil(updated.length / PAGE_SIZE));
     };
 
     const updateMetric = (id: string, patch: Partial<MetricItem>) => {
@@ -753,6 +615,65 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
       onChange({ ...config, metrics: config.metrics.filter((m) => m.id !== id) });
     };
 
+    const { safePage, slice } = slicePage(config.metrics, listPage, PAGE_SIZE);
+
+    return (
+      <div className="cms-card">
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Métricas e Indicadores ({config.metrics.length})</h3>
+            <p className="cms-card-desc">Números exibidos em destaque logo abaixo do Hero.</p>
+          </div>
+          <button type="button" className="admin-btn-primary small" onClick={addMetric}>
+            <i className="ri-add-line" /> Adicionar Métrica
+          </button>
+        </div>
+
+        <div className="cms-repeater-list">
+          {slice.map((metric) => (
+            <div key={metric.id} className="cms-inline-row-3">
+              <input
+                type="text"
+                value={metric.value}
+                onChange={(e) => updateMetric(metric.id, { value: e.target.value })}
+                placeholder="Ex: 15+"
+              />
+              <input
+                type="text"
+                value={metric.label}
+                onChange={(e) => updateMetric(metric.id, { label: e.target.value })}
+                placeholder="Descrição"
+              />
+              <input
+                type="text"
+                value={metric.icon}
+                onChange={(e) => updateMetric(metric.id, { icon: e.target.value })}
+                placeholder="ri-rocket-2-line"
+              />
+              <button
+                type="button"
+                className="admin-btn-danger small"
+                onClick={() => removeMetric(metric.id)}
+              >
+                <i className="ri-delete-bin-line" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <Pagination
+          currentPage={safePage}
+          totalItems={config.metrics.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setListPage}
+        />
+      </div>
+    );
+  }
+
+  /* -------------------- 5. SERVIÇOS (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'services') {
+    const PAGE_SIZE = 3;
     const addService = () => {
       const next: ServiceItem = {
         id: makeId('srv'),
@@ -761,7 +682,9 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         imageUrl: '',
         icon: 'ri-flashlight-line',
       };
-      onChange({ ...config, services: [...config.services, next] });
+      const updated = [...config.services, next];
+      onChange({ ...config, services: updated });
+      setListPage(Math.ceil(updated.length / PAGE_SIZE));
     };
 
     const updateService = (id: string, patch: Partial<ServiceItem>) => {
@@ -775,138 +698,102 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
       onChange({ ...config, services: config.services.filter((s) => s.id !== id) });
     };
 
-    return (
-      <div className="cms-stack">
-        <div className="cms-card">
-          <div className="cms-card-header-row">
-            <div>
-              <h3>Métricas e Indicadores</h3>
-              <p className="cms-card-desc">Números exibidos em destaque logo abaixo do Hero.</p>
-            </div>
-            <button type="button" className="admin-btn-primary small" onClick={addMetric}>
-              <i className="ri-add-line" /> Adicionar Métrica
-            </button>
-          </div>
+    const { safePage, slice, startIndex } = slicePage(config.services, listPage, PAGE_SIZE);
 
-          <div className="cms-repeater-list">
-            {config.metrics.map((metric) => (
-              <div key={metric.id} className="cms-inline-row-3">
-                <input
-                  type="text"
-                  value={metric.value}
-                  onChange={(e) => updateMetric(metric.id, { value: e.target.value })}
-                  placeholder="Ex: 15+"
-                />
-                <input
-                  type="text"
-                  value={metric.label}
-                  onChange={(e) => updateMetric(metric.id, { label: e.target.value })}
-                  placeholder="Descrição"
-                />
-                <input
-                  type="text"
-                  value={metric.icon}
-                  onChange={(e) => updateMetric(metric.id, { icon: e.target.value })}
-                  placeholder="ri-rocket-2-line"
-                />
+    return (
+      <div className="cms-card">
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Serviços &amp; Especialidades ({config.services.length})</h3>
+            <p className="cms-card-desc">Edite o cabeçalho e os cards de serviços exibidos no site.</p>
+          </div>
+          <button type="button" className="admin-btn-primary small" onClick={addService}>
+            <i className="ri-add-line" /> Adicionar Serviço
+          </button>
+        </div>
+
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Tag da Seção</label>
+            <input
+              type="text"
+              value={config.aboutTag}
+              onChange={(e) => onChange({ ...config, aboutTag: e.target.value })}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Título da Seção</label>
+            <input
+              type="text"
+              value={config.aboutTitle}
+              onChange={(e) => onChange({ ...config, aboutTitle: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="cms-repeater-list">
+          {slice.map((service, idx) => (
+            <div key={service.id} className="cms-repeater-item">
+              <div className="cms-repeater-head">
+                <strong>Serviço #{startIndex + idx + 1}</strong>
                 <button
                   type="button"
                   className="admin-btn-danger small"
-                  onClick={() => removeMetric(metric.id)}
+                  onClick={() => removeService(service.id)}
                 >
                   <i className="ri-delete-bin-line" />
                 </button>
               </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="cms-card">
-          <div className="cms-card-header-row">
-            <div>
-              <h3>Seção de Serviços / Especialidades</h3>
-              <p className="cms-card-desc">Edite os cards e envie imagens personalizadas se quiser.</p>
-            </div>
-            <button type="button" className="admin-btn-primary small" onClick={addService}>
-              <i className="ri-add-line" /> Adicionar Serviço
-            </button>
-          </div>
-
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>Tag da Seção</label>
-              <input
-                type="text"
-                value={config.aboutTag}
-                onChange={(e) => onChange({ ...config, aboutTag: e.target.value })}
-              />
-            </div>
-            <div className="admin-field">
-              <label>Título da Seção</label>
-              <input
-                type="text"
-                value={config.aboutTitle}
-                onChange={(e) => onChange({ ...config, aboutTitle: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="cms-repeater-list">
-            {config.services.map((service, idx) => (
-              <div key={service.id} className="cms-repeater-item">
-                <div className="cms-repeater-head">
-                  <strong>Serviço #{idx + 1}</strong>
-                  <button
-                    type="button"
-                    className="admin-btn-danger small"
-                    onClick={() => removeService(service.id)}
-                  >
-                    <i className="ri-delete-bin-line" />
-                  </button>
-                </div>
-                <div className="admin-form-grid">
-                  <div className="admin-field">
-                    <label>Título</label>
-                    <input
-                      type="text"
-                      value={service.title}
-                      onChange={(e) => updateService(service.id, { title: e.target.value })}
-                    />
-                  </div>
-                  <div className="admin-field">
-                    <label>Ícone Remix (ex: ri-code-box-line)</label>
-                    <input
-                      type="text"
-                      value={service.icon}
-                      onChange={(e) => updateService(service.id, { icon: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <ImageUploadField
-                  label="Imagem do Card (opcional)"
-                  value={service.imageUrl}
-                  onChange={(url) => updateService(service.id, { imageUrl: url })}
-                  previewShape="wide"
-                  maxWidth={800}
-                />
+              <div className="admin-form-grid">
                 <div className="admin-field">
-                  <label>Descrição</label>
-                  <textarea
-                    rows={2}
-                    value={service.description}
-                    onChange={(e) => updateService(service.id, { description: e.target.value })}
+                  <label>Título</label>
+                  <input
+                    type="text"
+                    value={service.title}
+                    onChange={(e) => updateService(service.id, { title: e.target.value })}
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Ícone Remix</label>
+                  <input
+                    type="text"
+                    value={service.icon}
+                    onChange={(e) => updateService(service.id, { icon: e.target.value })}
                   />
                 </div>
               </div>
-            ))}
-          </div>
+              <ImageUploadField
+                label="Imagem do Card (opcional)"
+                value={service.imageUrl}
+                onChange={(url) => updateService(service.id, { imageUrl: url })}
+                previewShape="wide"
+                maxWidth={800}
+              />
+              <div className="admin-field">
+                <label>Descrição</label>
+                <textarea
+                  rows={2}
+                  value={service.description}
+                  onChange={(e) => updateService(service.id, { description: e.target.value })}
+                />
+              </div>
+            </div>
+          ))}
         </div>
+
+        <Pagination
+          currentPage={safePage}
+          totalItems={config.services.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setListPage}
+        />
       </div>
     );
   }
 
-  /* -------------------- TAB: SKILLS & EXPERIENCE -------------------- */
-  if (tab === 'skills-experience') {
+  /* -------------------- 6. STACK TECNOLÓGICO (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'skills') {
+    const PAGE_SIZE = 8;
     const addSkill = () => {
       const next: SkillItem = {
         id: makeId('sk'),
@@ -914,7 +801,9 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         icon: 'ri-code-s-slash-line',
         group: 'Ferramenta',
       };
-      onChange({ ...config, skills: [...config.skills, next] });
+      const updated = [...config.skills, next];
+      onChange({ ...config, skills: updated });
+      setListPage(Math.ceil(updated.length / PAGE_SIZE));
     };
 
     const updateSkill = (id: string, patch: Partial<SkillItem>) => {
@@ -928,6 +817,86 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
       onChange({ ...config, skills: config.skills.filter((s) => s.id !== id) });
     };
 
+    const { safePage, slice } = slicePage(config.skills, listPage, PAGE_SIZE);
+
+    return (
+      <div className="cms-card">
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Stack Tecnológico ({config.skills.length})</h3>
+            <p className="cms-card-desc">
+              Gerencie as tecnologias e seus grupos de filtro (ex: Front-End, Back-End, DevOps).
+            </p>
+          </div>
+          <button type="button" className="admin-btn-primary small" onClick={addSkill}>
+            <i className="ri-add-line" /> Adicionar Tecnologia
+          </button>
+        </div>
+
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Tag da Seção</label>
+            <input
+              type="text"
+              value={config.skillsTag}
+              onChange={(e) => onChange({ ...config, skillsTag: e.target.value })}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Título da Seção</label>
+            <input
+              type="text"
+              value={config.skillsTitle}
+              onChange={(e) => onChange({ ...config, skillsTitle: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="cms-repeater-list">
+          {slice.map((skill) => (
+            <div key={skill.id} className="cms-inline-row-3">
+              <input
+                type="text"
+                value={skill.name}
+                onChange={(e) => updateSkill(skill.id, { name: e.target.value })}
+                placeholder="Nome (ex: Docker)"
+              />
+              <input
+                type="text"
+                value={skill.group}
+                onChange={(e) => updateSkill(skill.id, { group: e.target.value })}
+                placeholder="Grupo (ex: DevOps)"
+              />
+              <input
+                type="text"
+                value={skill.icon}
+                onChange={(e) => updateSkill(skill.id, { icon: e.target.value })}
+                placeholder="ri-code-line"
+              />
+              <button
+                type="button"
+                className="admin-btn-danger small"
+                onClick={() => removeSkill(skill.id)}
+              >
+                <i className="ri-delete-bin-line" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <Pagination
+          currentPage={safePage}
+          totalItems={config.skills.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setListPage}
+        />
+      </div>
+    );
+  }
+
+  /* -------------------- 7. TRAJETÓRIA / EXPERIÊNCIA (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'experience') {
+    const PAGE_SIZE = 3;
     const addExperience = () => {
       const next: ExperienceItem = {
         id: makeId('exp'),
@@ -937,6 +906,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         description: 'Principais entregas e resultados alcançados.',
       };
       onChange({ ...config, experiences: [next, ...config.experiences] });
+      setListPage(1);
     };
 
     const updateExperience = (id: string, patch: Partial<ExperienceItem>) => {
@@ -952,158 +922,103 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
       onChange({ ...config, experiences: config.experiences.filter((item) => item.id !== id) });
     };
 
+    const { safePage, slice, startIndex } = slicePage(config.experiences, listPage, PAGE_SIZE);
+
     return (
-      <div className="cms-stack">
-        <div className="cms-card">
-          <div className="cms-card-header-row">
-            <div>
-              <h3>Stack Tecnológico</h3>
-              <p className="cms-card-desc">Adicione ou remova tecnologias exibidas na grade de Stack.</p>
-            </div>
-            <button type="button" className="admin-btn-primary small" onClick={addSkill}>
-              <i className="ri-add-line" /> Adicionar Tecnologia
-            </button>
+      <div className="cms-card">
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Trajetória &amp; Experiência ({config.experiences.length})</h3>
+            <p className="cms-card-desc">Linha do tempo profissional exibida no portfólio.</p>
           </div>
+          <button type="button" className="admin-btn-primary small" onClick={addExperience}>
+            <i className="ri-add-line" /> Adicionar Experiência
+          </button>
+        </div>
 
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>Tag da Seção</label>
-              <input
-                type="text"
-                value={config.skillsTag}
-                onChange={(e) => onChange({ ...config, skillsTag: e.target.value })}
-              />
-            </div>
-            <div className="admin-field">
-              <label>Título da Seção</label>
-              <input
-                type="text"
-                value={config.skillsTitle}
-                onChange={(e) => onChange({ ...config, skillsTitle: e.target.value })}
-              />
-            </div>
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Tag da Seção</label>
+            <input
+              type="text"
+              value={config.experienceTag}
+              onChange={(e) => onChange({ ...config, experienceTag: e.target.value })}
+            />
           </div>
+          <div className="admin-field">
+            <label>Título da Seção</label>
+            <input
+              type="text"
+              value={config.experienceTitle}
+              onChange={(e) => onChange({ ...config, experienceTitle: e.target.value })}
+            />
+          </div>
+        </div>
 
-          <div className="cms-repeater-list">
-            {config.skills.map((skill) => (
-              <div key={skill.id} className="cms-inline-row-3">
-                <input
-                  type="text"
-                  value={skill.name}
-                  onChange={(e) => updateSkill(skill.id, { name: e.target.value })}
-                  placeholder="Nome (ex: Docker)"
-                />
-                <input
-                  type="text"
-                  value={skill.group}
-                  onChange={(e) => updateSkill(skill.id, { group: e.target.value })}
-                  placeholder="Grupo (ex: DevOps)"
-                />
-                <input
-                  type="text"
-                  value={skill.icon}
-                  onChange={(e) => updateSkill(skill.id, { icon: e.target.value })}
-                  placeholder="ri-code-line"
-                />
+        <div className="cms-repeater-list">
+          {slice.map((exp, idx) => (
+            <div key={exp.id} className="cms-repeater-item">
+              <div className="cms-repeater-head">
+                <strong>Experiência #{startIndex + idx + 1}</strong>
                 <button
                   type="button"
                   className="admin-btn-danger small"
-                  onClick={() => removeSkill(skill.id)}
+                  onClick={() => removeExperience(exp.id)}
                 >
                   <i className="ri-delete-bin-line" />
                 </button>
               </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="cms-card">
-          <div className="cms-card-header-row">
-            <div>
-              <h3>Trajetória / Experiência</h3>
-              <p className="cms-card-desc">Linha do tempo profissional exibida no portfólio.</p>
-            </div>
-            <button type="button" className="admin-btn-primary small" onClick={addExperience}>
-              <i className="ri-add-line" /> Adicionar Experiência
-            </button>
-          </div>
-
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>Tag da Seção</label>
-              <input
-                type="text"
-                value={config.experienceTag}
-                onChange={(e) => onChange({ ...config, experienceTag: e.target.value })}
-              />
-            </div>
-            <div className="admin-field">
-              <label>Título da Seção</label>
-              <input
-                type="text"
-                value={config.experienceTitle}
-                onChange={(e) => onChange({ ...config, experienceTitle: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="cms-repeater-list">
-            {config.experiences.map((exp, idx) => (
-              <div key={exp.id} className="cms-repeater-item">
-                <div className="cms-repeater-head">
-                  <strong>Experiência #{idx + 1}</strong>
-                  <button
-                    type="button"
-                    className="admin-btn-danger small"
-                    onClick={() => removeExperience(exp.id)}
-                  >
-                    <i className="ri-delete-bin-line" />
-                  </button>
-                </div>
-                <div className="admin-form-grid">
-                  <div className="admin-field">
-                    <label>Período</label>
-                    <input
-                      type="text"
-                      value={exp.period}
-                      onChange={(e) => updateExperience(exp.id, { period: e.target.value })}
-                    />
-                  </div>
-                  <div className="admin-field">
-                    <label>Cargo / Função</label>
-                    <input
-                      type="text"
-                      value={exp.role}
-                      onChange={(e) => updateExperience(exp.id, { role: e.target.value })}
-                    />
-                  </div>
-                </div>
+              <div className="admin-form-grid">
                 <div className="admin-field">
-                  <label>Empresa / Contexto</label>
+                  <label>Período</label>
                   <input
                     type="text"
-                    value={exp.company}
-                    onChange={(e) => updateExperience(exp.id, { company: e.target.value })}
+                    value={exp.period}
+                    onChange={(e) => updateExperience(exp.id, { period: e.target.value })}
                   />
                 </div>
                 <div className="admin-field">
-                  <label>Descrição</label>
-                  <textarea
-                    rows={2}
-                    value={exp.description}
-                    onChange={(e) => updateExperience(exp.id, { description: e.target.value })}
+                  <label>Cargo / Função</label>
+                  <input
+                    type="text"
+                    value={exp.role}
+                    onChange={(e) => updateExperience(exp.id, { role: e.target.value })}
                   />
                 </div>
               </div>
-            ))}
-          </div>
+              <div className="admin-field">
+                <label>Empresa / Contexto</label>
+                <input
+                  type="text"
+                  value={exp.company}
+                  onChange={(e) => updateExperience(exp.id, { company: e.target.value })}
+                />
+              </div>
+              <div className="admin-field">
+                <label>Descrição</label>
+                <textarea
+                  rows={2}
+                  value={exp.description}
+                  onChange={(e) => updateExperience(exp.id, { description: e.target.value })}
+                />
+              </div>
+            </div>
+          ))}
         </div>
+
+        <Pagination
+          currentPage={safePage}
+          totalItems={config.experiences.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setListPage}
+        />
       </div>
     );
   }
 
-  /* -------------------- TAB: COMPANIES & FAQ -------------------- */
-  if (tab === 'companies-faq') {
+  /* -------------------- 8. EMPRESAS & MARCAS (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'companies') {
+    const PAGE_SIZE = 3;
     const addCompany = () => {
       const next: CompanyItem = {
         id: makeId('co'),
@@ -1115,7 +1030,9 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         websiteUrl: '',
         visible: true,
       };
-      onChange({ ...config, companies: [...config.companies, next] });
+      const updated = [...config.companies, next];
+      onChange({ ...config, companies: updated });
+      setListPage(Math.ceil(updated.length / PAGE_SIZE));
     };
 
     const updateCompany = (id: string, patch: Partial<CompanyItem>) => {
@@ -1129,13 +1046,173 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
       onChange({ ...config, companies: config.companies.filter((c) => c.id !== id) });
     };
 
+    const { safePage, slice, startIndex } = slicePage(config.companies, listPage, PAGE_SIZE);
+
+    return (
+      <div className="cms-card">
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Empresas &amp; Marcas ({config.companies.length})</h3>
+            <p className="cms-card-desc">
+              Empresas que você atendeu e marcas das quais é dono/fundador. Enquanto não houver
+              nenhuma empresa visível cadastrada, a seção fica oculta automaticamente no portfólio.
+            </p>
+          </div>
+          <button type="button" className="admin-btn-primary small" onClick={addCompany}>
+            <i className="ri-add-line" /> Adicionar Empresa / Marca
+          </button>
+        </div>
+
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Tag da Seção</label>
+            <input
+              type="text"
+              value={config.companiesTag}
+              onChange={(e) => onChange({ ...config, companiesTag: e.target.value })}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Título da Seção</label>
+            <input
+              type="text"
+              value={config.companiesTitle}
+              onChange={(e) => onChange({ ...config, companiesTitle: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="admin-field">
+          <label>Subtítulo da Seção</label>
+          <input
+            type="text"
+            value={config.companiesSubtitle}
+            onChange={(e) => onChange({ ...config, companiesSubtitle: e.target.value })}
+          />
+        </div>
+
+        {config.companies.length === 0 ? (
+          <div className="cms-empty-inline">
+            Nenhuma empresa ou marca cadastrada ainda — a seção está oculta no portfólio público.
+          </div>
+        ) : (
+          <div className="cms-repeater-list">
+            {slice.map((company, idx) => (
+              <div key={company.id} className="cms-repeater-item">
+                <div className="cms-repeater-head">
+                  <strong>{company.name.trim() || `Empresa / Marca #${startIndex + idx + 1}`}</strong>
+                  <div className="cms-repeater-actions">
+                    <label className="admin-checkbox compact">
+                      <input
+                        type="checkbox"
+                        checked={company.visible}
+                        onChange={(e) => updateCompany(company.id, { visible: e.target.checked })}
+                      />
+                      <span>Visível</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="admin-btn-danger small"
+                      onClick={() => removeCompany(company.id)}
+                    >
+                      <i className="ri-delete-bin-line" />
+                    </button>
+                  </div>
+                </div>
+
+                <ImageUploadField
+                  label="Logo da Empresa / Marca (opcional)"
+                  value={company.logoUrl}
+                  onChange={(url) => updateCompany(company.id, { logoUrl: url })}
+                  maxWidth={256}
+                  preferPng
+                />
+
+                <div className="admin-form-grid">
+                  <div className="admin-field">
+                    <label>Nome da Empresa / Marca *</label>
+                    <input
+                      type="text"
+                      value={company.name}
+                      onChange={(e) => updateCompany(company.id, { name: e.target.value })}
+                      placeholder="Ex: Espaço Educa, Alto Padrão..."
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Tipo de Vínculo</label>
+                    <select
+                      className="cms-select"
+                      value={company.relationship}
+                      onChange={(e) =>
+                        updateCompany(company.id, {
+                          relationship: e.target.value as CompanyRelationship,
+                        })
+                      }
+                    >
+                      <option value="owner">Fundador / Empresa Própria</option>
+                      <option value="client">Cliente Atendido</option>
+                      <option value="partner">Parceiro / Projeto</option>
+                      <option value="team">Equipe / Atuação</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="admin-form-grid">
+                  <div className="admin-field">
+                    <label>Segmento</label>
+                    <input
+                      type="text"
+                      value={company.segment}
+                      onChange={(e) => updateCompany(company.id, { segment: e.target.value })}
+                      placeholder="Ex: Educação, Imobiliário, Saúde, SaaS"
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Site ou Instagram (opcional)</label>
+                    <input
+                      type="url"
+                      value={company.websiteUrl}
+                      onChange={(e) => updateCompany(company.id, { websiteUrl: e.target.value })}
+                      placeholder="https://..."
+                    />
+                  </div>
+                </div>
+
+                <div className="admin-field">
+                  <label>Resumo da atuação / entrega</label>
+                  <textarea
+                    rows={2}
+                    value={company.description}
+                    onChange={(e) => updateCompany(company.id, { description: e.target.value })}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <Pagination
+          currentPage={safePage}
+          totalItems={config.companies.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setListPage}
+        />
+      </div>
+    );
+  }
+
+  /* -------------------- 9. FAQ (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'faq') {
+    const PAGE_SIZE = 4;
     const addFaq = () => {
       const next: FaqItem = {
         id: makeId('faq'),
         question: 'Nova pergunta frequente?',
         answer: 'Escreva aqui uma resposta objetiva para o cliente.',
       };
-      onChange({ ...config, faqs: [...config.faqs, next] });
+      const updated = [...config.faqs, next];
+      onChange({ ...config, faqs: updated });
+      setListPage(Math.ceil(updated.length / PAGE_SIZE));
     };
 
     const updateFaq = (id: string, patch: Partial<FaqItem>) => {
@@ -1149,417 +1226,451 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
       onChange({ ...config, faqs: config.faqs.filter((f) => f.id !== id) });
     };
 
+    const { safePage, slice, startIndex } = slicePage(config.faqs, listPage, PAGE_SIZE);
+
     return (
-      <div className="cms-stack">
-        <div className="cms-card">
-          <div className="cms-card-header-row">
-            <div>
-              <h3>Empresas &amp; Marcas</h3>
-              <p className="cms-card-desc">
-                Mostre empresas que você já atendeu e marcas das quais é dono/fundador. Enquanto não
-                houver nenhuma empresa visível cadastrada, esta seção fica automaticamente oculta no
-                portfólio.
-              </p>
-            </div>
-            <button type="button" className="admin-btn-primary small" onClick={addCompany}>
-              <i className="ri-add-line" /> Adicionar Empresa / Marca
-            </button>
+      <div className="cms-card">
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Perguntas Frequentes — FAQ ({config.faqs.length})</h3>
+            <p className="cms-card-desc">Quebre objeções comuns antes do visitante chamar no chat.</p>
           </div>
-
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>Tag da Seção</label>
-              <input
-                type="text"
-                value={config.companiesTag}
-                onChange={(e) => onChange({ ...config, companiesTag: e.target.value })}
-              />
-            </div>
-            <div className="admin-field">
-              <label>Título da Seção</label>
-              <input
-                type="text"
-                value={config.companiesTitle}
-                onChange={(e) => onChange({ ...config, companiesTitle: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="admin-field">
-            <label>Subtítulo da Seção</label>
-            <input
-              type="text"
-              value={config.companiesSubtitle}
-              onChange={(e) => onChange({ ...config, companiesSubtitle: e.target.value })}
-            />
-          </div>
-
-          {config.companies.length === 0 ? (
-            <div className="cms-empty-inline">
-              Nenhuma empresa ou marca cadastrada ainda — a seção está oculta no portfólio público.
-              Clique em &ldquo;Adicionar Empresa / Marca&rdquo; quando quiser ativá-la.
-            </div>
-          ) : (
-            <div className="cms-repeater-list">
-              {config.companies.map((company, idx) => (
-                <div key={company.id} className="cms-repeater-item">
-                  <div className="cms-repeater-head">
-                    <strong>{company.name.trim() || `Empresa / Marca #${idx + 1}`}</strong>
-                    <div className="cms-repeater-actions">
-                      <label className="admin-checkbox compact">
-                        <input
-                          type="checkbox"
-                          checked={company.visible}
-                          onChange={(e) => updateCompany(company.id, { visible: e.target.checked })}
-                        />
-                        <span>Visível</span>
-                      </label>
-                      <button
-                        type="button"
-                        className="admin-btn-danger small"
-                        onClick={() => removeCompany(company.id)}
-                      >
-                        <i className="ri-delete-bin-line" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <ImageUploadField
-                    label="Logo da Empresa / Marca (opcional — se vazio, exibe iniciais)"
-                    value={company.logoUrl}
-                    onChange={(url) => updateCompany(company.id, { logoUrl: url })}
-                    maxWidth={256}
-                    preferPng
-                  />
-
-                  <div className="admin-form-grid">
-                    <div className="admin-field">
-                      <label>Nome da Empresa / Marca *</label>
-                      <input
-                        type="text"
-                        value={company.name}
-                        onChange={(e) => updateCompany(company.id, { name: e.target.value })}
-                        placeholder="Ex: ModaSaaS, Espaço Educa, Alto Padrão..."
-                      />
-                    </div>
-                    <div className="admin-field">
-                      <label>Tipo de Vínculo</label>
-                      <select
-                        className="cms-select"
-                        value={company.relationship}
-                        onChange={(e) =>
-                          updateCompany(company.id, {
-                            relationship: e.target.value as CompanyRelationship,
-                          })
-                        }
-                      >
-                        <option value="owner">Fundador / Empresa Própria</option>
-                        <option value="client">Cliente Atendido</option>
-                        <option value="partner">Parceiro / Projeto</option>
-                        <option value="team">Equipe / Atuação</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="admin-form-grid">
-                    <div className="admin-field">
-                      <label>Segmento</label>
-                      <input
-                        type="text"
-                        value={company.segment}
-                        onChange={(e) => updateCompany(company.id, { segment: e.target.value })}
-                        placeholder="Ex: Educação, Imobiliário, Saúde, SaaS"
-                      />
-                    </div>
-                    <div className="admin-field">
-                      <label>Site ou Instagram (opcional)</label>
-                      <input
-                        type="url"
-                        value={company.websiteUrl}
-                        onChange={(e) => updateCompany(company.id, { websiteUrl: e.target.value })}
-                        placeholder="https://..."
-                      />
-                    </div>
-                  </div>
-
-                  <div className="admin-field">
-                    <label>Resumo da atuação / entrega</label>
-                    <textarea
-                      rows={2}
-                      value={company.description}
-                      onChange={(e) => updateCompany(company.id, { description: e.target.value })}
-                      placeholder="Ex: Criação da plataforma web de matrículas e automação do atendimento."
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <button type="button" className="admin-btn-primary small" onClick={addFaq}>
+            <i className="ri-add-line" /> Adicionar Pergunta
+          </button>
         </div>
 
-        <div className="cms-card">
-          <div className="cms-card-header-row">
-            <div>
-              <h3>Perguntas Frequentes (FAQ)</h3>
-              <p className="cms-card-desc">Quebre objeções comuns antes do cliente chamar no WhatsApp.</p>
-            </div>
-            <button type="button" className="admin-btn-primary small" onClick={addFaq}>
-              <i className="ri-add-line" /> Adicionar Pergunta
-            </button>
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Tag da Seção</label>
+            <input
+              type="text"
+              value={config.faqTag}
+              onChange={(e) => onChange({ ...config, faqTag: e.target.value })}
+            />
           </div>
+          <div className="admin-field">
+            <label>Título da Seção</label>
+            <input
+              type="text"
+              value={config.faqTitle}
+              onChange={(e) => onChange({ ...config, faqTitle: e.target.value })}
+            />
+          </div>
+        </div>
 
+        <div className="cms-repeater-list">
+          {slice.map((faq, idx) => (
+            <div key={faq.id} className="cms-repeater-item">
+              <div className="cms-repeater-head">
+                <strong>Pergunta #{startIndex + idx + 1}</strong>
+                <button
+                  type="button"
+                  className="admin-btn-danger small"
+                  onClick={() => removeFaq(faq.id)}
+                >
+                  <i className="ri-delete-bin-line" />
+                </button>
+              </div>
+              <div className="admin-field">
+                <label>Pergunta</label>
+                <input
+                  type="text"
+                  value={faq.question}
+                  onChange={(e) => updateFaq(faq.id, { question: e.target.value })}
+                />
+              </div>
+              <div className="admin-field">
+                <label>Resposta</label>
+                <textarea
+                  rows={2}
+                  value={faq.answer}
+                  onChange={(e) => updateFaq(faq.id, { answer: e.target.value })}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <Pagination
+          currentPage={safePage}
+          totalItems={config.faqs.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setListPage}
+        />
+      </div>
+    );
+  }
+
+  /* -------------------- 10. BLOCOS PERSONALIZADOS (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'custom-blocks') {
+    const PAGE_SIZE = 3;
+    const addBlock = () => {
+      const next: CustomBlockItem = {
+        id: makeId('blk'),
+        eyebrow: 'Destaque',
+        title: 'Novo Bloco Personalizado',
+        content: 'Use este espaço para divulgar um serviço especial, mentoria, disponibilidade ou anúncio.',
+        ctaLabel: 'Falar no WhatsApp',
+        ctaUrl: '#contact',
+        theme: 'accent',
+        visible: true,
+      };
+      const updated = [...config.customBlocks, next];
+      onChange({ ...config, customBlocks: updated });
+      setListPage(Math.ceil(updated.length / PAGE_SIZE));
+    };
+
+    const updateBlock = (id: string, patch: Partial<CustomBlockItem>) => {
+      onChange({
+        ...config,
+        customBlocks: config.customBlocks.map((b) => (b.id === id ? { ...b, ...patch } : b)),
+      });
+    };
+
+    const removeBlock = (id: string) => {
+      onChange({
+        ...config,
+        customBlocks: config.customBlocks.filter((b) => b.id !== id),
+      });
+    };
+
+    const { safePage, slice, startIndex } = slicePage(config.customBlocks, listPage, PAGE_SIZE);
+
+    return (
+      <div className="cms-card">
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Blocos Personalizados ({config.customBlocks.length})</h3>
+            <p className="cms-card-desc">
+              Crie banners ou seções extras livres em qualquer tema (cor de destaque, escuro ou claro).
+            </p>
+          </div>
+          <button type="button" className="admin-btn-primary small" onClick={addBlock}>
+            <i className="ri-add-line" /> Adicionar Bloco
+          </button>
+        </div>
+
+        {config.customBlocks.length === 0 ? (
+          <div className="cms-empty-inline">
+            Nenhum bloco personalizado adicionado ainda. Clique em &ldquo;Adicionar Bloco&rdquo; para criar.
+          </div>
+        ) : (
           <div className="cms-repeater-list">
-            {config.faqs.map((faq, idx) => (
-              <div key={faq.id} className="cms-repeater-item">
+            {slice.map((block, idx) => (
+              <div key={block.id} className="cms-repeater-item">
                 <div className="cms-repeater-head">
-                  <strong>Pergunta #{idx + 1}</strong>
-                  <button
-                    type="button"
-                    className="admin-btn-danger small"
-                    onClick={() => removeFaq(faq.id)}
-                  >
-                    <i className="ri-delete-bin-line" />
-                  </button>
+                  <strong>Bloco #{startIndex + idx + 1}</strong>
+                  <div className="cms-repeater-actions">
+                    <label className="admin-checkbox compact">
+                      <input
+                        type="checkbox"
+                        checked={block.visible}
+                        onChange={(e) => updateBlock(block.id, { visible: e.target.checked })}
+                      />
+                      <span>Visível</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="admin-btn-danger small"
+                      onClick={() => removeBlock(block.id)}
+                    >
+                      <i className="ri-delete-bin-line" />
+                    </button>
+                  </div>
                 </div>
+
+                <div className="admin-form-grid">
+                  <div className="admin-field">
+                    <label>Tag (Eyebrow)</label>
+                    <input
+                      type="text"
+                      value={block.eyebrow}
+                      onChange={(e) => updateBlock(block.id, { eyebrow: e.target.value })}
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Tema Visual</label>
+                    <select
+                      className="cms-select"
+                      value={block.theme}
+                      onChange={(e) =>
+                        updateBlock(block.id, {
+                          theme: e.target.value as CustomBlockItem['theme'],
+                        })
+                      }
+                    >
+                      <option value="accent">Cor de Destaque</option>
+                      <option value="dark">Escuro (Obsidian)</option>
+                      <option value="light">Claro Minimalista</option>
+                    </select>
+                  </div>
+                </div>
+
                 <div className="admin-field">
-                  <label>Pergunta</label>
+                  <label>Título do Bloco</label>
                   <input
                     type="text"
-                    value={faq.question}
-                    onChange={(e) => updateFaq(faq.id, { question: e.target.value })}
+                    value={block.title}
+                    onChange={(e) => updateBlock(block.id, { title: e.target.value })}
                   />
                 </div>
+
                 <div className="admin-field">
-                  <label>Resposta</label>
+                  <label>Texto / Conteúdo</label>
                   <textarea
                     rows={2}
-                    value={faq.answer}
-                    onChange={(e) => updateFaq(faq.id, { answer: e.target.value })}
+                    value={block.content}
+                    onChange={(e) => updateBlock(block.id, { content: e.target.value })}
                   />
+                </div>
+
+                <div className="admin-form-grid">
+                  <div className="admin-field">
+                    <label>Texto do Botão (opcional)</label>
+                    <input
+                      type="text"
+                      value={block.ctaLabel}
+                      onChange={(e) => updateBlock(block.id, { ctaLabel: e.target.value })}
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Link do Botão</label>
+                    <input
+                      type="text"
+                      value={block.ctaUrl}
+                      onChange={(e) => updateBlock(block.id, { ctaUrl: e.target.value })}
+                    />
+                  </div>
                 </div>
               </div>
             ))}
           </div>
+        )}
+
+        <Pagination
+          currentPage={safePage}
+          totalItems={config.customBlocks.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setListPage}
+        />
+      </div>
+    );
+  }
+
+  /* -------------------- 11. BOT WHATSAPP (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'bot') {
+    return (
+      <div className="cms-card">
+        <h3>Configurações do Bot WhatsApp</h3>
+        <p className="cms-card-desc">
+          Ajuste o número de destino, saudação e opções rápidas do chat de atendimento.
+        </p>
+
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Número do WhatsApp (somente dígitos com DDI)</label>
+            <input
+              type="text"
+              value={config.bot.whatsappNumber}
+              onChange={(e) => updateBot({ whatsappNumber: e.target.value })}
+              placeholder="5589994111573"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Nome do Assistente no Chat</label>
+            <input
+              type="text"
+              value={config.bot.assistantName}
+              onChange={(e) => updateBot({ assistantName: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Título da Seção Contato</label>
+            <input
+              type="text"
+              value={config.bot.sectionTitle}
+              onChange={(e) => updateBot({ sectionTitle: e.target.value })}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Tag da Seção</label>
+            <input
+              type="text"
+              value={config.bot.sectionTag}
+              onChange={(e) => updateBot({ sectionTag: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="admin-field">
+          <label>Subtítulo da Seção Contato</label>
+          <textarea
+            rows={2}
+            value={config.bot.sectionSubtitle}
+            onChange={(e) => updateBot({ sectionSubtitle: e.target.value })}
+          />
+        </div>
+
+        <div className="admin-field">
+          <label>Mensagem Inicial de Boas-Vindas do Bot</label>
+          <textarea
+            rows={2}
+            value={config.bot.welcomeMessage}
+            onChange={(e) => updateBot({ welcomeMessage: e.target.value })}
+          />
+        </div>
+
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Opções: Tipo de Projeto (1 por linha)</label>
+            <textarea
+              rows={4}
+              value={config.bot.projectTypes.join('\n')}
+              onChange={(e) => updateBot({ projectTypes: linesToArray(e.target.value) })}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Opções: Prazos (1 por linha)</label>
+            <textarea
+              rows={4}
+              value={config.bot.timelines.join('\n')}
+              onChange={(e) => updateBot({ timelines: linesToArray(e.target.value) })}
+            />
+          </div>
+        </div>
+
+        <div className="admin-field">
+          <label>Opções: Faixas de Investimento (1 por linha)</label>
+          <textarea
+            rows={4}
+            value={config.bot.budgets.join('\n')}
+            onChange={(e) => updateBot({ budgets: linesToArray(e.target.value) })}
+          />
         </div>
       </div>
     );
   }
 
-  /* -------------------- TAB: BOT WHATSAPP -------------------- */
-  if (tab === 'bot') {
+  /* -------------------- 12. AVISOS & MANUTENÇÃO (PÁGINA DEDICADA) -------------------- */
+  if (tab === 'announcements') {
     return (
       <div className="cms-stack">
         <div className="cms-card">
-          <h3>Configurações do Bot WhatsApp</h3>
-          <p className="cms-card-desc">
-            Ajuste o número de destino, saudação e opções rápidas que o cliente vê antes de ser
-            redirecionado ao seu WhatsApp.
-          </p>
+          <div className="cms-card-header-row">
+            <div>
+              <h3>Faixa de Aviso no Topo</h3>
+              <p className="cms-card-desc">
+                Banner opcional exibido acima da Navbar (ex: agenda aberta ou vagas disponíveis).
+              </p>
+            </div>
+            <label className="admin-checkbox compact">
+              <input
+                type="checkbox"
+                checked={config.announcement.enabled}
+                onChange={(e) => updateAnnouncement({ enabled: e.target.checked })}
+              />
+              <span>Ativar faixa</span>
+            </label>
+          </div>
 
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>Número do WhatsApp (somente dígitos com DDI)</label>
-              <input
-                type="text"
-                value={config.bot.whatsappNumber}
-                onChange={(e) => updateBot({ whatsappNumber: e.target.value })}
-                placeholder="5589994111573"
-              />
-            </div>
-            <div className="admin-field">
-              <label>Nome do Assistente no Chat</label>
-              <input
-                type="text"
-                value={config.bot.assistantName}
-                onChange={(e) => updateBot({ assistantName: e.target.value })}
-              />
-            </div>
+          <div className="admin-field">
+            <label>Texto do Aviso</label>
+            <input
+              type="text"
+              value={config.announcement.text}
+              onChange={(e) => updateAnnouncement({ text: e.target.value })}
+            />
           </div>
 
           <div className="admin-form-grid">
             <div className="admin-field">
-              <label>Título da Seção Contato</label>
+              <label>Texto do Botão</label>
               <input
                 type="text"
-                value={config.bot.sectionTitle}
-                onChange={(e) => updateBot({ sectionTitle: e.target.value })}
+                value={config.announcement.ctaLabel}
+                onChange={(e) => updateAnnouncement({ ctaLabel: e.target.value })}
               />
             </div>
             <div className="admin-field">
-              <label>Tag da Seção</label>
+              <label>Destino (ex: #contact ou URL)</label>
               <input
                 type="text"
-                value={config.bot.sectionTag}
-                onChange={(e) => updateBot({ sectionTag: e.target.value })}
+                value={config.announcement.ctaUrl}
+                onChange={(e) => updateAnnouncement({ ctaUrl: e.target.value })}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="cms-card">
+          <div className="cms-card-header-row">
+            <div>
+              <h3>Modo Manutenção</h3>
+              <p className="cms-card-desc">
+                Exibe tela temporária de atualização no site público mantendo <code>/admin</code>{' '}
+                liberado.
+              </p>
+            </div>
+            <label className="admin-checkbox compact">
+              <input
+                type="checkbox"
+                checked={config.maintenance.enabled}
+                onChange={(e) => updateMaintenance({ enabled: e.target.checked })}
+              />
+              <span>Ativar manutenção</span>
+            </label>
+          </div>
+
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label>Selo (Badge)</label>
+              <input
+                type="text"
+                value={config.maintenance.badge}
+                onChange={(e) => updateMaintenance({ badge: e.target.value })}
+              />
+            </div>
+            <div className="admin-field">
+              <label>Título da Tela</label>
+              <input
+                type="text"
+                value={config.maintenance.title}
+                onChange={(e) => updateMaintenance({ title: e.target.value })}
               />
             </div>
           </div>
 
           <div className="admin-field">
-            <label>Subtítulo da Seção Contato</label>
+            <label>Mensagem para Visitantes</label>
             <textarea
               rows={2}
-              value={config.bot.sectionSubtitle}
-              onChange={(e) => updateBot({ sectionSubtitle: e.target.value })}
+              value={config.maintenance.message}
+              onChange={(e) => updateMaintenance({ message: e.target.value })}
             />
           </div>
 
-          <div className="admin-field">
-            <label>Mensagem Inicial de Boas-Vindas do Bot</label>
-            <textarea
-              rows={2}
-              value={config.bot.welcomeMessage}
-              onChange={(e) => updateBot({ welcomeMessage: e.target.value })}
+          <label className="admin-checkbox">
+            <input
+              type="checkbox"
+              checked={config.maintenance.showWhatsAppButton}
+              onChange={(e) => updateMaintenance({ showWhatsAppButton: e.target.checked })}
             />
-          </div>
-
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>Opções: Tipo de Projeto (1 por linha)</label>
-              <textarea
-                rows={4}
-                value={config.bot.projectTypes.join('\n')}
-                onChange={(e) => updateBot({ projectTypes: linesToArray(e.target.value) })}
-              />
-            </div>
-            <div className="admin-field">
-              <label>Opções: Prazos (1 por linha)</label>
-              <textarea
-                rows={4}
-                value={config.bot.timelines.join('\n')}
-                onChange={(e) => updateBot({ timelines: linesToArray(e.target.value) })}
-              />
-            </div>
-          </div>
-
-          <div className="admin-field">
-            <label>Opções: Faixas de Investimento (1 por linha)</label>
-            <textarea
-              rows={4}
-              value={config.bot.budgets.join('\n')}
-              onChange={(e) => updateBot({ budgets: linesToArray(e.target.value) })}
-            />
-          </div>
+            <span>Exibir botão direto para o WhatsApp na tela de manutenção</span>
+          </label>
         </div>
       </div>
     );
   }
 
-  /* -------------------- TAB: ANNOUNCEMENT, MAINTENANCE, SEO & SYSTEM -------------------- */
+  /* -------------------- 13. SEO, BACKUP & SEGURANÇA (PÁGINA DEDICADA) -------------------- */
   return (
     <div className="cms-stack">
       <div className="cms-card">
-        <div className="cms-card-header-row">
-          <div>
-            <h3>Faixa de Aviso no Topo (Announcement Bar)</h3>
-            <p className="cms-card-desc">
-              Ideal para avisar sobre agenda aberta, vagas disponíveis ou promoções no topo do site.
-            </p>
-          </div>
-          <label className="admin-checkbox compact">
-            <input
-              type="checkbox"
-              checked={config.announcement.enabled}
-              onChange={(e) => updateAnnouncement({ enabled: e.target.checked })}
-            />
-            <span>Ativar faixa</span>
-          </label>
-        </div>
-
-        <div className="admin-field">
-          <label>Texto do Aviso</label>
-          <input
-            type="text"
-            value={config.announcement.text}
-            onChange={(e) => updateAnnouncement({ text: e.target.value })}
-            placeholder="Ex: Agenda aberta para novos projetos este mês!"
-          />
-        </div>
-
-        <div className="admin-form-grid">
-          <div className="admin-field">
-            <label>Texto do Link / CTA</label>
-            <input
-              type="text"
-              value={config.announcement.ctaLabel}
-              onChange={(e) => updateAnnouncement({ ctaLabel: e.target.value })}
-            />
-          </div>
-          <div className="admin-field">
-            <label>Destino (ex: #contact ou URL)</label>
-            <input
-              type="text"
-              value={config.announcement.ctaUrl}
-              onChange={(e) => updateAnnouncement({ ctaUrl: e.target.value })}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="cms-card">
-        <div className="cms-card-header-row">
-          <div>
-            <h3>Modo Manutenção / Em Atualização</h3>
-            <p className="cms-card-desc">
-              Oculta temporariamente o site público exibindo uma tela limpa com botão para seu
-              WhatsApp. O acesso a <code>/admin</code> continua liberado normalmente.
-            </p>
-          </div>
-          <label className="admin-checkbox compact">
-            <input
-              type="checkbox"
-              checked={config.maintenance.enabled}
-              onChange={(e) => updateMaintenance({ enabled: e.target.checked })}
-            />
-            <span>Ativar manutenção</span>
-          </label>
-        </div>
-
-        <div className="admin-form-grid">
-          <div className="admin-field">
-            <label>Selo (Badge)</label>
-            <input
-              type="text"
-              value={config.maintenance.badge}
-              onChange={(e) => updateMaintenance({ badge: e.target.value })}
-            />
-          </div>
-          <div className="admin-field">
-            <label>Título da Tela</label>
-            <input
-              type="text"
-              value={config.maintenance.title}
-              onChange={(e) => updateMaintenance({ title: e.target.value })}
-            />
-          </div>
-        </div>
-
-        <div className="admin-field">
-          <label>Mensagem para Visitantes</label>
-          <textarea
-            rows={2}
-            value={config.maintenance.message}
-            onChange={(e) => updateMaintenance({ message: e.target.value })}
-          />
-        </div>
-
-        <label className="admin-checkbox">
-          <input
-            type="checkbox"
-            checked={config.maintenance.showWhatsAppButton}
-            onChange={(e) => updateMaintenance({ showWhatsAppButton: e.target.checked })}
-          />
-          <span>Exibir botão de contato direto no WhatsApp na tela de manutenção</span>
-        </label>
-      </div>
-
-      <div className="cms-card">
-        <h3>SEO &amp; Compartilhamento (Google, WhatsApp e Redes Sociais)</h3>
-        <p className="cms-card-desc">
-          Define o título da aba, a descrição nos buscadores e a prévia quando você envia o link do
-          portfólio no WhatsApp ou LinkedIn.
-        </p>
-
+        <h3>SEO &amp; Compartilhamento</h3>
         <div className="admin-field">
           <label>Título do Site (&lt;title&gt;)</label>
           <input
@@ -1578,37 +1689,28 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
           />
         </div>
 
-        <div className="admin-field">
-          <label>Palavras-chave (separadas por vírgula)</label>
-          <input
-            type="text"
-            value={config.seo.keywords}
-            onChange={(e) => updateSeo({ keywords: e.target.value })}
-          />
-        </div>
-
-        <div className="admin-field">
-          <label>Imagem de Compartilhamento (URL pública para Open Graph)</label>
-          <input
-            type="text"
-            value={config.seo.ogImageUrl}
-            onChange={(e) => updateSeo({ ogImageUrl: e.target.value })}
-            placeholder="/imgs/TCA_9222.jpg ou https://..."
-          />
-          <small>
-            Para prévia no WhatsApp/LinkedIn, prefira um caminho público (como{' '}
-            <code>/imgs/TCA_9222.jpg</code>) ou uma URL HTTPS.
-          </small>
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Palavras-chave</label>
+            <input
+              type="text"
+              value={config.seo.keywords}
+              onChange={(e) => updateSeo({ keywords: e.target.value })}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Imagem Open Graph (URL pública)</label>
+            <input
+              type="text"
+              value={config.seo.ogImageUrl}
+              onChange={(e) => updateSeo({ ogImageUrl: e.target.value })}
+            />
+          </div>
         </div>
       </div>
 
       <div className="cms-card">
         <h3>Backup &amp; Restauração (JSON)</h3>
-        <p className="cms-card-desc">
-          Exporte todas as configurações do seu portfólio em arquivo JSON ou restaure um backup
-          anterior.
-        </p>
-
         <div className="cms-repeater-actions">
           <button type="button" className="admin-btn-secondary" onClick={handleExportJson}>
             <i className="ri-download-2-line" />
@@ -1641,11 +1743,6 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
 
       <div className="cms-card">
         <h3>Gerador Seguro de Senha Admin (scrypt)</h3>
-        <p className="cms-card-desc">
-          Quando quiser trocar sua senha do <code>/admin</code>, gere o hash abaixo e atualize{' '}
-          <code>ADMIN_PASSWORD_HASH</code> na Vercel.
-        </p>
-
         <div className="cms-inline-row-hash">
           <input
             type="password"

@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { Pagination } from '@/components/ui/Pagination';
 import type { LeadRecord } from '@/lib/leads';
 import type { AnalyticsSummary, PortfolioConfig } from '@/lib/settings-types';
 import type { GitHubRepoItem, Project } from '@/lib/types';
@@ -13,7 +14,7 @@ import { LeadsInbox } from './LeadsInbox';
 import { ProjectFormModal, type ProjectModalInitial } from './ProjectFormModal';
 import { SettingsEditor, type SettingsTabKey } from './SettingsEditor';
 
-type AdminSectionTab = 'projects' | 'github' | 'leads' | 'analytics' | SettingsTabKey;
+type AdminSectionTab = 'leads' | 'projects' | 'github' | 'analytics' | SettingsTabKey;
 
 interface AdminDashboardProps {
   adminEmail: string;
@@ -26,38 +27,155 @@ interface AdminDashboardProps {
   initialDbError: string | null;
 }
 
+interface NavItemDef {
+  id: AdminSectionTab;
+  label: string;
+  icon: string;
+  subtitle: string;
+}
+
+interface NavGroupDef {
+  group: string;
+  items: NavItemDef[];
+}
+
+const SIDEBAR_GROUPS: NavGroupDef[] = [
+  {
+    group: 'Atendimento & Vitrine',
+    items: [
+      {
+        id: 'leads',
+        label: 'Leads & Chat',
+        icon: 'ri-question-answer-line',
+        subtitle: 'Gerencie leads recebidos e responda no chat ao vivo ou WhatsApp.',
+      },
+      {
+        id: 'projects',
+        label: 'Meus Projetos',
+        icon: 'ri-folder-3-line',
+        subtitle: 'Organize os projetos exibidos no showcase do seu portfólio.',
+      },
+      {
+        id: 'github',
+        label: 'Importar do GitHub',
+        icon: 'ri-github-fill',
+        subtitle: 'Selecione repositórios públicos ou privados para publicar o link online.',
+      },
+      {
+        id: 'analytics',
+        label: 'Insights & Cliques',
+        icon: 'ri-line-chart-line',
+        subtitle: 'Acompanhe visitas, cliques em projetos e conversões no WhatsApp.',
+      },
+    ],
+  },
+  {
+    group: 'Identidade & Layout',
+    items: [
+      {
+        id: 'identity',
+        label: 'Identidade & Tema',
+        icon: 'ri-palette-line',
+        subtitle: 'Troque a logo, foto principal, estilo do Hero, cor e animação ? → Q.',
+      },
+      {
+        id: 'hero-copy',
+        label: 'Hero & Redes',
+        icon: 'ri-text',
+        subtitle: 'Edite textos de abertura, destaques, currículo e redes sociais.',
+      },
+      {
+        id: 'sections',
+        label: 'Seções & Vitrine',
+        icon: 'ri-layout-grid-line',
+        subtitle: 'Ligue/desligue seções e personalize a mensagem quando projetos estão ocultos.',
+      },
+    ],
+  },
+  {
+    group: 'Conteúdo do Site',
+    items: [
+      {
+        id: 'metrics',
+        label: 'Métricas',
+        icon: 'ri-bar-chart-box-line',
+        subtitle: 'Indicadores numéricos exibidos logo abaixo do Hero.',
+      },
+      {
+        id: 'services',
+        label: 'Serviços',
+        icon: 'ri-sparkling-line',
+        subtitle: 'Cards de especialidades e serviços que você oferece.',
+      },
+      {
+        id: 'skills',
+        label: 'Stack Tecnológico',
+        icon: 'ri-code-s-slash-line',
+        subtitle: 'Tecnologias e grupos de filtro exibidos no portfólio.',
+      },
+      {
+        id: 'experience',
+        label: 'Trajetória',
+        icon: 'ri-briefcase-4-line',
+        subtitle: 'Linha do tempo profissional e experiências relevantes.',
+      },
+      {
+        id: 'companies',
+        label: 'Empresas & Marcas',
+        icon: 'ri-building-2-line',
+        subtitle: 'Empresas atendidas e marcas próprias (oculta enquanto vazia).',
+      },
+      {
+        id: 'faq',
+        label: 'Perguntas (FAQ)',
+        icon: 'ri-questionnaire-line',
+        subtitle: 'Dúvidas frequentes para quebrar objeções antes do contato.',
+      },
+      {
+        id: 'custom-blocks',
+        label: 'Blocos Extras',
+        icon: 'ri-add-box-line',
+        subtitle: 'Seções livres adicionais com tema claro, escuro ou cor de destaque.',
+      },
+    ],
+  },
+  {
+    group: 'Automação & Sistema',
+    items: [
+      {
+        id: 'bot',
+        label: 'Bot WhatsApp',
+        icon: 'ri-whatsapp-line',
+        subtitle: 'Configure número, saudação e opções rápidas do assistente.',
+      },
+      {
+        id: 'announcements',
+        label: 'Avisos & Manutenção',
+        icon: 'ri-megaphone-line',
+        subtitle: 'Gerencie a faixa de aviso no topo e o modo manutenção.',
+      },
+      {
+        id: 'seo-system',
+        label: 'SEO & Sistema',
+        icon: 'ri-settings-4-line',
+        subtitle: 'Metadados SEO, backup JSON e gerador de hash de senha.',
+      },
+    ],
+  },
+];
+
+const ALL_NAV_ITEMS: Array<NavItemDef & { group: string }> = SIDEBAR_GROUPS.flatMap((g) =>
+  g.items.map((item) => ({ ...item, group: g.group }))
+);
+
+const VALID_TABS = new Set<AdminSectionTab>(ALL_NAV_ITEMS.map((i) => i.id));
+const PROJECTS_PAGE_SIZE = 6;
+
 function formatRepoTitle(name: string): string {
   return name
     .replace(/[-_]+/g, ' ')
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
-
-const SIDEBAR_ITEMS: Array<{
-  group: string;
-  items: Array<{ id: AdminSectionTab; label: string; icon: string }>;
-}> = [
-  {
-    group: 'Portfólio & Atendimento',
-    items: [
-      { id: 'leads', label: 'Leads & Chat', icon: 'ri-question-answer-line' },
-      { id: 'projects', label: 'Meus Projetos', icon: 'ri-folder-3-line' },
-      { id: 'github', label: 'Importar do GitHub', icon: 'ri-github-fill' },
-      { id: 'analytics', label: 'Insights & Cliques', icon: 'ri-line-chart-line' },
-    ],
-  },
-  {
-    group: 'Personalização do Site',
-    items: [
-      { id: 'hero', label: 'Logo, Hero & Aparência', icon: 'ri-palette-line' },
-      { id: 'sections', label: 'Seções, Vitrine & Blocos', icon: 'ri-layout-grid-line' },
-      { id: 'metrics-services', label: 'Métricas & Serviços', icon: 'ri-bar-chart-box-line' },
-      { id: 'skills-experience', label: 'Stack & Trajetória', icon: 'ri-code-s-slash-line' },
-      { id: 'companies-faq', label: 'Empresas & FAQ', icon: 'ri-building-2-line' },
-      { id: 'bot', label: 'Bot WhatsApp', icon: 'ri-whatsapp-line' },
-      { id: 'status-seo', label: 'Avisos, SEO & Sistema', icon: 'ri-settings-4-line' },
-    ],
-  },
-];
 
 export function AdminDashboard({
   adminEmail,
@@ -79,6 +197,7 @@ export function AdminDashboard({
   const [activeTab, setActiveTab] = useState<AdminSectionTab>('projects');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'hidden'>('all');
+  const [projectsPage, setProjectsPage] = useState(1);
   const [modalInitial, setModalInitial] = useState<ProjectModalInitial | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
@@ -87,12 +206,47 @@ export function AdminDashboard({
     initialDbError ? { type: 'error', text: initialDbError } : null
   );
 
+  // Sincroniza ?tab= na URL para facilitar navegação/recarregamento
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get('tab') as AdminSectionTab | null;
+      if (urlTab && VALID_TABS.has(urlTab)) {
+        setActiveTab(urlTab);
+      }
+    } catch {
+      // ignora
+    }
+  }, []);
+
+  const navigateTab = (tab: AdminSectionTab) => {
+    setActiveTab(tab);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', tab);
+      window.history.replaceState({}, '', url.toString());
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      // ignora
+    }
+  };
+
+  useEffect(() => {
+    setProjectsPage(1);
+  }, [search, statusFilter]);
+
   const hasUnsavedSettings = JSON.stringify(config) !== savedConfigSnapshot;
   const isSettingsTab =
     activeTab !== 'projects' &&
     activeTab !== 'github' &&
     activeTab !== 'analytics' &&
     activeTab !== 'leads';
+
+  const currentNavIndex = ALL_NAV_ITEMS.findIndex((i) => i.id === activeTab);
+  const currentNav = ALL_NAV_ITEMS[currentNavIndex] ?? ALL_NAV_ITEMS[0];
+  const prevNav = currentNavIndex > 0 ? ALL_NAV_ITEMS[currentNavIndex - 1] : null;
+  const nextNav =
+    currentNavIndex < ALL_NAV_ITEMS.length - 1 ? ALL_NAV_ITEMS[currentNavIndex + 1] : null;
 
   const showFeedback = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
@@ -235,7 +389,7 @@ export function AdminDashboard({
       return [...next].sort((a, b) => a.displayOrder - b.displayOrder);
     });
     setModalInitial(null);
-    setActiveTab('projects');
+    navigateTab('projects');
     showFeedback(
       'success',
       mode === 'create'
@@ -267,11 +421,11 @@ export function AdminDashboard({
     }
   };
 
-  const handleMoveOrder = async (index: number, direction: 'up' | 'down') => {
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+  const handleMoveOrder = async (absoluteIndex: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? absoluteIndex - 1 : absoluteIndex + 1;
     if (targetIndex < 0 || targetIndex >= projects.length) return;
 
-    const current = projects[index];
+    const current = projects[absoluteIndex];
     const neighbor = projects[targetIndex];
     setBusyId(current.id);
 
@@ -364,7 +518,7 @@ export function AdminDashboard({
       total: projects.length,
       published: projects.filter((p) => p.isPublished).length,
       activeSections: Object.values(config.sections).filter(Boolean).length,
-      customBlocks: config.customBlocks.filter((b) => b.visible).length,
+      companies: config.companies.filter((c) => c.visible && c.name.trim()).length,
     }),
     [projects, config]
   );
@@ -384,6 +538,14 @@ export function AdminDashboard({
     });
   }, [projects, search, statusFilter]);
 
+  const totalProjectPages = Math.max(1, Math.ceil(filteredProjects.length / PROJECTS_PAGE_SIZE));
+  const safeProjectPage = Math.min(projectsPage, totalProjectPages);
+  const projectStartIdx = (safeProjectPage - 1) * PROJECTS_PAGE_SIZE;
+  const paginatedProjects = filteredProjects.slice(
+    projectStartIdx,
+    projectStartIdx + PROJECTS_PAGE_SIZE
+  );
+
   return (
     <div className="admin-studio">
       <aside className="admin-sidebar">
@@ -402,7 +564,7 @@ export function AdminDashboard({
         </div>
 
         <nav className="admin-sidebar-nav" aria-label="Menu do Painel Admin">
-          {SIDEBAR_ITEMS.map((group) => (
+          {SIDEBAR_GROUPS.map((group) => (
             <div key={group.group} className="admin-nav-group">
               <span className="admin-nav-group-label">{group.group}</span>
               {group.items.map((item) => (
@@ -410,7 +572,7 @@ export function AdminDashboard({
                   key={item.id}
                   type="button"
                   className={activeTab === item.id ? 'active' : ''}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigateTab(item.id)}
                 >
                   <i className={item.icon} />
                   <span>{item.label}</span>
@@ -419,6 +581,9 @@ export function AdminDashboard({
                   )}
                   {item.id === 'leads' && unreadLeads > 0 && (
                     <em className="admin-nav-badge is-alert">{unreadLeads}</em>
+                  )}
+                  {item.id === 'companies' && config.companies.length > 0 && (
+                    <em className="admin-nav-badge">{config.companies.length}</em>
                   )}
                 </button>
               ))}
@@ -445,20 +610,11 @@ export function AdminDashboard({
       <div className="admin-workspace">
         <header className="admin-workspace-header">
           <div>
-            <h1>
-              {activeTab === 'leads' && 'Leads & Chat ao Vivo'}
-              {activeTab === 'projects' && 'Meus Projetos'}
-              {activeTab === 'github' && 'Importar do GitHub'}
-              {activeTab === 'analytics' && 'Insights, Visitas & Cliques'}
-              {activeTab === 'hero' && 'Logo, Hero & Aparência'}
-              {activeTab === 'sections' && 'Seções, Vitrine & Blocos'}
-              {activeTab === 'metrics-services' && 'Métricas & Serviços'}
-              {activeTab === 'skills-experience' && 'Stack Tecnológico & Trajetória'}
-              {activeTab === 'companies-faq' && 'Empresas, Marcas & FAQ'}
-              {activeTab === 'bot' && 'Configurações do Bot WhatsApp'}
-              {activeTab === 'status-seo' && 'Avisos, Manutenção, SEO & Sistema'}
-            </h1>
-            <p>Todas as alterações publicadas aparecem em tempo real no portfólio.</p>
+            <span className="admin-breadcrumb">
+              {currentNav.group} <i className="ri-arrow-right-s-line" /> {currentNav.label}
+            </span>
+            <h1>{currentNav.label}</h1>
+            <p>{currentNav.subtitle}</p>
           </div>
 
           <div className="admin-topbar-actions">
@@ -487,7 +643,7 @@ export function AdminDashboard({
                   <span>{savingSettings ? 'Salvando...' : 'Salvar e Publicar'}</span>
                 </button>
               </>
-            ) : (
+            ) : activeTab === 'projects' || activeTab === 'github' ? (
               <button
                 type="button"
                 className="admin-btn-primary"
@@ -497,7 +653,7 @@ export function AdminDashboard({
                 <i className="ri-add-line" />
                 <span>Novo Projeto Manual</span>
               </button>
-            )}
+            ) : null}
           </div>
         </header>
 
@@ -526,247 +682,267 @@ export function AdminDashboard({
             </div>
           )}
 
-          {activeTab === 'projects' && (
-            <section className="admin-stats-grid" aria-label="Resumo geral">
-              <div className="admin-stat-card">
-                <span>Projetos cadastrados</span>
-                <strong>{stats.total}</strong>
-              </div>
-              <div className="admin-stat-card">
-                <span>Publicados na vitrine</span>
-                <strong>{stats.published}</strong>
-              </div>
-              <div className="admin-stat-card">
-                <span>Seções ativas no site</span>
-                <strong>{stats.activeSections}/10</strong>
-              </div>
-              <div className="admin-stat-card">
-                <span>Blocos extras ativos</span>
-                <strong>{stats.customBlocks}</strong>
-              </div>
-            </section>
-          )}
-
           {config.maintenance.enabled && (
             <div className="admin-alert is-warning">
               <i className="ri-tools-line" />
               <div>
                 <strong>Modo Manutenção está ATIVO</strong>
-                <p>
-                  Os visitantes públicos estão vendo a tela de manutenção em vez do portfólio.
-                </p>
+                <p>Os visitantes públicos estão vendo a tela de manutenção em vez do portfólio.</p>
               </div>
               <button
                 type="button"
                 className="admin-btn-secondary small"
-                onClick={() => setActiveTab('status-seo')}
+                onClick={() => navigateTab('announcements')}
               >
                 Gerenciar
               </button>
             </div>
           )}
 
-          {activeTab === 'projects' && projects.length > 0 && stats.published === 0 && (
-            <div className="admin-alert is-info">
-              <i className="ri-eye-off-line" />
-              <div>
-                <strong>Todos os projetos estão ocultos</strong>
-                <p>
-                  O site público está exibindo sua mensagem alternativa (&ldquo;
-                  {config.projectsEmptyState.title}&rdquo;).
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-btn-secondary small"
-                onClick={() => setActiveTab('sections')}
-              >
-                Editar mensagem alternativa
-              </button>
-            </div>
-          )}
-
           {activeTab === 'projects' && (
-            <section className="admin-panel">
-              <div className="admin-toolbar">
-                <div className="admin-search">
-                  <i className="ri-search-line" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Filtrar projetos por título, stack ou categoria..."
-                  />
+            <>
+              <section className="admin-stats-grid" aria-label="Resumo geral">
+                <div className="admin-stat-card">
+                  <span>Projetos cadastrados</span>
+                  <strong>{stats.total}</strong>
                 </div>
+                <div className="admin-stat-card">
+                  <span>Publicados na vitrine</span>
+                  <strong>{stats.published}</strong>
+                </div>
+                <div className="admin-stat-card">
+                  <span>Seções ativas</span>
+                  <strong>{stats.activeSections}/10</strong>
+                </div>
+                <div className="admin-stat-card">
+                  <span>Empresas visíveis</span>
+                  <strong>{stats.companies}</strong>
+                </div>
+              </section>
 
-                <div className="admin-filter-pills">
+              {projects.length > 0 && stats.published === 0 && (
+                <div className="admin-alert is-info">
+                  <i className="ri-eye-off-line" />
+                  <div>
+                    <strong>Todos os projetos estão ocultos</strong>
+                    <p>
+                      O site público está exibindo sua mensagem alternativa (&ldquo;
+                      {config.projectsEmptyState.title}&rdquo;).
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    className={statusFilter === 'all' ? 'active' : ''}
-                    onClick={() => setStatusFilter('all')}
+                    className="admin-btn-secondary small"
+                    onClick={() => navigateTab('sections')}
                   >
-                    Todos
-                  </button>
-                  <button
-                    type="button"
-                    className={statusFilter === 'published' ? 'active' : ''}
-                    onClick={() => setStatusFilter('published')}
-                  >
-                    Publicados
-                  </button>
-                  <button
-                    type="button"
-                    className={statusFilter === 'hidden' ? 'active' : ''}
-                    onClick={() => setStatusFilter('hidden')}
-                  >
-                    Ocultos
+                    Editar mensagem alternativa
                   </button>
                 </div>
-              </div>
+              )}
 
-              {projects.length === 0 ? (
-                <div className="admin-empty-state">
-                  <i className="ri-briefcase-4-line" />
-                  <h3>Nenhum projeto salvo no banco ainda</h3>
-                  <p>
-                    Importe um repositório do seu GitHub, cadastre um projeto manual ou carregue os
-                    2 projetos iniciais.
-                  </p>
-                  <div className="admin-empty-actions">
+              <section className="admin-panel">
+                <div className="admin-toolbar">
+                  <div className="admin-search">
+                    <i className="ri-search-line" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Filtrar projetos por título, stack ou categoria..."
+                    />
+                  </div>
+
+                  <div className="admin-filter-pills">
                     <button
                       type="button"
-                      className="admin-btn-primary"
-                      onClick={() => setActiveTab('github')}
+                      className={statusFilter === 'all' ? 'active' : ''}
+                      onClick={() => setStatusFilter('all')}
                     >
-                      <i className="ri-github-fill" />
-                      <span>Escolher do GitHub</span>
+                      Todos
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-secondary"
-                      onClick={handleSeedInitial}
-                      disabled={!dbConfigured || seeding}
+                      className={statusFilter === 'published' ? 'active' : ''}
+                      onClick={() => setStatusFilter('published')}
                     >
-                      <i className={seeding ? 'ri-loader-4-line spin' : 'ri-download-cloud-line'} />
-                      <span>{seeding ? 'Carregando...' : 'Carregar ModaSaaS & Fit Way'}</span>
+                      Publicados
+                    </button>
+                    <button
+                      type="button"
+                      className={statusFilter === 'hidden' ? 'active' : ''}
+                      onClick={() => setStatusFilter('hidden')}
+                    >
+                      Ocultos
                     </button>
                   </div>
                 </div>
-              ) : filteredProjects.length === 0 ? (
-                <div className="admin-empty-state">
-                  <i className="ri-search-line" />
-                  <p>Nenhum projeto corresponde ao filtro selecionado.</p>
-                </div>
-              ) : (
-                <div className="admin-project-list">
-                  {filteredProjects.map((project, idx) => (
-                    <article key={project.id} className="admin-project-row">
-                      <div className="admin-project-thumb">
-                        {project.imageUrl ? (
-                          <img src={project.imageUrl} alt={project.title} />
-                        ) : (
-                          <i className={project.icon || 'ri-global-line'} />
-                        )}
-                      </div>
 
-                      <div className="admin-project-info">
-                        <div className="admin-project-badges">
-                          <span
-                            className={`status-badge ${project.isPublished ? 'is-live' : 'is-draft'}`}
-                          >
-                            {project.isPublished ? 'Publicado' : 'Oculto'}
-                          </span>
-                          {project.featured && (
-                            <span className="status-badge is-featured">
-                              <i className="ri-star-fill" /> Destaque
-                            </span>
-                          )}
-                          {project.category && (
-                            <span className="status-badge is-neutral">{project.category}</span>
-                          )}
-                          {project.githubRepoName && (
-                            <span className="status-badge is-neutral">
-                              <i
-                                className={
-                                  project.isPrivateRepo ? 'ri-lock-2-line' : 'ri-github-fill'
-                                }
-                              />{' '}
-                              {project.githubRepoName}
-                              {project.isPrivateRepo ? ' (Privado)' : ''}
-                            </span>
-                          )}
-                        </div>
+                {projects.length === 0 ? (
+                  <div className="admin-empty-state">
+                    <i className="ri-briefcase-4-line" />
+                    <h3>Nenhum projeto salvo no banco ainda</h3>
+                    <p>
+                      Importe um repositório do seu GitHub, cadastre um projeto manual ou carregue os
+                      2 projetos iniciais.
+                    </p>
+                    <div className="admin-empty-actions">
+                      <button
+                        type="button"
+                        className="admin-btn-primary"
+                        onClick={() => navigateTab('github')}
+                      >
+                        <i className="ri-github-fill" />
+                        <span>Escolher do GitHub</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn-secondary"
+                        onClick={handleSeedInitial}
+                        disabled={!dbConfigured || seeding}
+                      >
+                        <i className={seeding ? 'ri-loader-4-line spin' : 'ri-download-cloud-line'} />
+                        <span>{seeding ? 'Carregando...' : 'Carregar ModaSaaS & Fit Way'}</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : filteredProjects.length === 0 ? (
+                  <div className="admin-empty-state">
+                    <i className="ri-search-line" />
+                    <p>Nenhum projeto corresponde ao filtro selecionado.</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="admin-project-list">
+                      {paginatedProjects.map((project, idx) => {
+                        const absoluteIndex = projectStartIdx + idx;
+                        return (
+                          <article key={project.id} className="admin-project-row">
+                            <div className="admin-project-thumb">
+                              {project.imageUrl ? (
+                                <img src={project.imageUrl} alt={project.title} />
+                              ) : (
+                                <i className={project.icon || 'ri-global-line'} />
+                              )}
+                            </div>
 
-                        <h3>{project.title}</h3>
-                        <p className="admin-project-summary">{project.summary}</p>
-                        <p className="admin-project-results">
-                          <strong>Resultado:</strong> {project.results}
-                        </p>
+                            <div className="admin-project-info">
+                              <div className="admin-project-badges">
+                                <span
+                                  className={`status-badge ${
+                                    project.isPublished ? 'is-live' : 'is-draft'
+                                  }`}
+                                >
+                                  {project.isPublished ? 'Publicado' : 'Oculto'}
+                                </span>
+                                {project.featured && (
+                                  <span className="status-badge is-featured">
+                                    <i className="ri-star-fill" /> Destaque
+                                  </span>
+                                )}
+                                {project.category && (
+                                  <span className="status-badge is-neutral">
+                                    {project.category}
+                                  </span>
+                                )}
+                                {project.githubRepoName && (
+                                  <span className="status-badge is-neutral">
+                                    <i
+                                      className={
+                                        project.isPrivateRepo ? 'ri-lock-2-line' : 'ri-github-fill'
+                                      }
+                                    />{' '}
+                                    {project.githubRepoName}
+                                    {project.isPrivateRepo ? ' (Privado)' : ''}
+                                  </span>
+                                )}
+                              </div>
 
-                        <div className="admin-project-links">
-                          <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                            <i className="ri-external-link-line" /> {project.liveUrl}
-                          </a>
-                        </div>
-                      </div>
+                              <h3>{project.title}</h3>
+                              <p className="admin-project-summary">{project.summary}</p>
+                              <p className="admin-project-results">
+                                <strong>Resultado:</strong> {project.results}
+                              </p>
 
-                      <div className="admin-project-controls">
-                        {statusFilter === 'all' && !search.trim() && (
-                          <div className="admin-order-btns">
-                            <button
-                              type="button"
-                              className="admin-icon-btn"
-                              title="Mover para cima"
-                              disabled={idx === 0 || busyId === project.id}
-                              onClick={() => void handleMoveOrder(idx, 'up')}
-                            >
-                              <i className="ri-arrow-up-s-line" />
-                            </button>
-                            <button
-                              type="button"
-                              className="admin-icon-btn"
-                              title="Mover para baixo"
-                              disabled={idx === projects.length - 1 || busyId === project.id}
-                              onClick={() => void handleMoveOrder(idx, 'down')}
-                            >
-                              <i className="ri-arrow-down-s-line" />
-                            </button>
-                          </div>
-                        )}
+                              <div className="admin-project-links">
+                                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                                  <i className="ri-external-link-line" /> {project.liveUrl}
+                                </a>
+                              </div>
+                            </div>
 
-                        <button
-                          type="button"
-                          className="admin-btn-secondary small"
-                          disabled={busyId === project.id}
-                          onClick={() => void handleTogglePublished(project)}
-                        >
-                          <i className={project.isPublished ? 'ri-eye-off-line' : 'ri-eye-line'} />
-                          <span>{project.isPublished ? 'Ocultar' : 'Publicar'}</span>
-                        </button>
+                            <div className="admin-project-controls">
+                              {statusFilter === 'all' && !search.trim() && (
+                                <div className="admin-order-btns">
+                                  <button
+                                    type="button"
+                                    className="admin-icon-btn"
+                                    title="Mover para cima"
+                                    disabled={absoluteIndex === 0 || busyId === project.id}
+                                    onClick={() => void handleMoveOrder(absoluteIndex, 'up')}
+                                  >
+                                    <i className="ri-arrow-up-s-line" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="admin-icon-btn"
+                                    title="Mover para baixo"
+                                    disabled={
+                                      absoluteIndex === projects.length - 1 || busyId === project.id
+                                    }
+                                    onClick={() => void handleMoveOrder(absoluteIndex, 'down')}
+                                  >
+                                    <i className="ri-arrow-down-s-line" />
+                                  </button>
+                                </div>
+                              )}
 
-                        <button
-                          type="button"
-                          className="admin-btn-secondary small"
-                          onClick={() => openEditProject(project)}
-                        >
-                          <i className="ri-edit-line" />
-                          <span>Editar</span>
-                        </button>
+                              <button
+                                type="button"
+                                className="admin-btn-secondary small"
+                                disabled={busyId === project.id}
+                                onClick={() => void handleTogglePublished(project)}
+                              >
+                                <i
+                                  className={
+                                    project.isPublished ? 'ri-eye-off-line' : 'ri-eye-line'
+                                  }
+                                />
+                                <span>{project.isPublished ? 'Ocultar' : 'Publicar'}</span>
+                              </button>
 
-                        <button
-                          type="button"
-                          className="admin-btn-danger small"
-                          disabled={busyId === project.id}
-                          onClick={() => void handleDelete(project)}
-                        >
-                          <i className="ri-delete-bin-line" />
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
+                              <button
+                                type="button"
+                                className="admin-btn-secondary small"
+                                onClick={() => openEditProject(project)}
+                              >
+                                <i className="ri-edit-line" />
+                                <span>Editar</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                className="admin-btn-danger small"
+                                disabled={busyId === project.id}
+                                onClick={() => void handleDelete(project)}
+                              >
+                                <i className="ri-delete-bin-line" />
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+
+                    <Pagination
+                      currentPage={safeProjectPage}
+                      totalItems={filteredProjects.length}
+                      pageSize={PROJECTS_PAGE_SIZE}
+                      onPageChange={setProjectsPage}
+                    />
+                  </>
+                )}
+              </section>
+            </>
           )}
 
           {activeTab === 'github' && (
@@ -788,6 +964,44 @@ export function AdminDashboard({
           {isSettingsTab && (
             <SettingsEditor tab={activeTab} config={config} onChange={setConfig} />
           )}
+
+          <div className="admin-page-stepper">
+            {prevNav ? (
+              <button
+                type="button"
+                className="admin-stepper-btn"
+                onClick={() => navigateTab(prevNav.id)}
+              >
+                <i className="ri-arrow-left-line" />
+                <div>
+                  <span>Página anterior</span>
+                  <strong>{prevNav.label}</strong>
+                </div>
+              </button>
+            ) : (
+              <div />
+            )}
+
+            <span className="admin-stepper-counter">
+              Seção {currentNavIndex + 1} de {ALL_NAV_ITEMS.length}
+            </span>
+
+            {nextNav ? (
+              <button
+                type="button"
+                className="admin-stepper-btn is-next"
+                onClick={() => navigateTab(nextNav.id)}
+              >
+                <div>
+                  <span>Próxima página</span>
+                  <strong>{nextNav.label}</strong>
+                </div>
+                <i className="ri-arrow-right-line" />
+              </button>
+            ) : (
+              <div />
+            )}
+          </div>
         </main>
       </div>
 
@@ -795,7 +1009,7 @@ export function AdminDashboard({
         <div className="admin-floating-save-bar" role="status">
           <div className="admin-floating-save-text">
             <i className="ri-edit-circle-fill" />
-            <span>Você tem alterações pendentes nesta seção</span>
+            <span>Você tem alterações pendentes nesta página</span>
           </div>
           <div className="admin-floating-save-actions">
             <button

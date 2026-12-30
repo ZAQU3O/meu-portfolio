@@ -1,9 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Pagination } from '@/components/ui/Pagination';
 import type { ProjectsEmptyStateConfig } from '@/lib/settings-types';
 import { trackEvent } from '@/lib/track-client';
 import type { PublicProject } from '@/lib/types';
+
+const PUBLIC_PROJECTS_PAGE_SIZE = 6;
 
 interface ProjectsShowcaseProps {
   projects: PublicProject[];
@@ -23,6 +26,11 @@ export function ProjectsShowcase({
   emptyState,
 }: ProjectsShowcaseProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCategory]);
 
   const categories = useMemo(() => {
     const unique = Array.from(
@@ -35,6 +43,13 @@ export function ProjectsShowcase({
     if (selectedCategory === 'Todos') return projects;
     return projects.filter((p) => p.category === selectedCategory);
   }, [projects, selectedCategory]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProjects.length / PUBLIC_PROJECTS_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedProjects = filteredProjects.slice(
+    (safePage - 1) * PUBLIC_PROJECTS_PAGE_SIZE,
+    safePage * PUBLIC_PROJECTS_PAGE_SIZE
+  );
 
   const repoExploreUrl = githubUrl
     ? githubUrl.includes('?')
@@ -114,8 +129,9 @@ export function ProjectsShowcase({
             <p>Nenhum projeto publicado nesta categoria ainda.</p>
           </div>
         ) : (
-          <div className="projects-grid">
-            {filteredProjects.map((project) => (
+          <>
+            <div className="projects-grid">
+              {paginatedProjects.map((project) => (
               <article
                 key={project.id}
                 className={`project-card ${project.featured ? 'is-featured' : ''}`}
@@ -216,7 +232,15 @@ export function ProjectsShowcase({
                 </div>
               </article>
             ))}
-          </div>
+            </div>
+            <Pagination
+              currentPage={safePage}
+              totalItems={filteredProjects.length}
+              pageSize={PUBLIC_PROJECTS_PAGE_SIZE}
+              onPageChange={setPage}
+              tone="dark"
+            />
+          </>
         )}
       </div>
     </section>

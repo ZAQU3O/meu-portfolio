@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+import { Pagination } from '@/components/ui/Pagination';
 import type { CompanyItem, CompanyRelationship } from '@/lib/settings-types';
 
 interface CompaniesSectionProps {
@@ -6,6 +10,8 @@ interface CompaniesSectionProps {
   subtitle: string;
   companies: CompanyItem[];
 }
+
+const PAGE_SIZE = 6;
 
 const RELATIONSHIP_LABELS: Record<CompanyRelationship, { label: string; icon: string }> = {
   owner: { label: 'Fundador / Própria', icon: 'ri-vip-crown-line' },
@@ -27,10 +33,16 @@ export function CompaniesSection({
   subtitle,
   companies,
 }: CompaniesSectionProps) {
+  const [page, setPage] = useState(1);
+
   const visibleCompanies = companies.filter((c) => c.visible && c.name.trim());
   if (visibleCompanies.length === 0) {
     return null;
   }
+
+  const totalPages = Math.max(1, Math.ceil(visibleCompanies.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = visibleCompanies.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <section id="companies" className="section-band section-surface-subtle" aria-label="Empresas e Marcas">
@@ -44,7 +56,7 @@ export function CompaniesSection({
         </div>
 
         <div className="companies-grid">
-          {visibleCompanies.map((company) => {
+          {paginated.map((company) => {
             const rel = RELATIONSHIP_LABELS[company.relationship] || RELATIONSHIP_LABELS.client;
             return (
               <article key={company.id} className="company-card">
@@ -87,6 +99,13 @@ export function CompaniesSection({
             );
           })}
         </div>
+
+        <Pagination
+          currentPage={safePage}
+          totalItems={visibleCompanies.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+        />
       </div>
     </section>
   );

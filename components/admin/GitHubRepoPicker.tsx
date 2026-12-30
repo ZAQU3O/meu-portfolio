@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pagination } from '@/components/ui/Pagination';
 import type { GitHubRepoItem, Project } from '@/lib/types';
+
+const REPOS_PAGE_SIZE = 8;
 
 interface GitHubRepoPickerProps {
   existingProjects: Project[];
@@ -23,6 +26,11 @@ export function GitHubRepoPicker({
   const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'private' | 'public' | 'new'>(
     'all'
   );
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, visibilityFilter]);
 
   const loadRepos = useCallback(async () => {
     setLoading(true);
@@ -81,6 +89,13 @@ export function GitHubRepoPicker({
       );
     });
   }, [repos, search, visibilityFilter, importedByRepoId]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRepos.length / REPOS_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRepos = filteredRepos.slice(
+    (safePage - 1) * REPOS_PAGE_SIZE,
+    safePage * REPOS_PAGE_SIZE
+  );
 
   return (
     <div className="github-picker">
@@ -170,8 +185,9 @@ export function GitHubRepoPicker({
           <p>Nenhum repositório encontrado com os filtros atuais.</p>
         </div>
       ) : (
-        <div className="github-repo-grid">
-          {filteredRepos.map((repo) => {
+        <>
+          <div className="github-repo-grid">
+            {paginatedRepos.map((repo) => {
             const importedProject = importedByRepoId.get(repo.id);
             const updatedLabel = new Date(repo.updatedAt).toLocaleDateString('pt-BR', {
               day: '2-digit',
@@ -240,7 +256,14 @@ export function GitHubRepoPicker({
               </article>
             );
           })}
-        </div>
+          </div>
+          <Pagination
+            currentPage={safePage}
+            totalItems={filteredRepos.length}
+            pageSize={REPOS_PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        </>
       )}
     </div>
   );

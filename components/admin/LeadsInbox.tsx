@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pagination } from '@/components/ui/Pagination';
 import type { LeadMessage, LeadRecord, LeadStatus } from '@/lib/leads';
+
+const LEADS_PAGE_SIZE = 8;
 
 interface LeadsInboxProps {
   initialLeads: LeadRecord[];
@@ -50,7 +53,12 @@ export function LeadsInbox({ initialLeads, onUnreadCountChange }: LeadsInboxProp
   const [savingNotes, setSavingNotes] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | LeadStatus>('all');
+  const [page, setPage] = useState(1);
   const threadRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter]);
 
   const selectedLead = useMemo(
     () => leads.find((l) => l.id === selectedId) ?? null,
@@ -222,6 +230,13 @@ export function LeadsInbox({ initialLeads, onUnreadCountChange }: LeadsInboxProp
     });
   }, [leads, search, statusFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredLeads.length / LEADS_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedLeads = filteredLeads.slice(
+    (safePage - 1) * LEADS_PAGE_SIZE,
+    safePage * LEADS_PAGE_SIZE
+  );
+
   const clientWhatsApp = selectedLead ? cleanPhoneToWhatsApp(selectedLead.phone) : null;
   const clientWhatsAppLink =
     clientWhatsApp && selectedLead
@@ -285,7 +300,7 @@ export function LeadsInbox({ initialLeads, onUnreadCountChange }: LeadsInboxProp
               </p>
             </div>
           ) : (
-            filteredLeads.map((item) => (
+            paginatedLeads.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -313,6 +328,16 @@ export function LeadsInbox({ initialLeads, onUnreadCountChange }: LeadsInboxProp
               </button>
             ))
           )}
+        </div>
+
+        <div className="leads-list-pagination">
+          <Pagination
+            currentPage={safePage}
+            totalItems={filteredLeads.length}
+            pageSize={LEADS_PAGE_SIZE}
+            onPageChange={setPage}
+            compact
+          />
         </div>
       </div>
 

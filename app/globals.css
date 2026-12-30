@@ -4877,3 +4877,183 @@ button:disabled {
 .company-link:hover {
   gap: 9px;
 }
+
+/* =========================================================
+   PAGINATION & ADMIN PAGE STEPPER
+   ========================================================= */
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 18px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+
+.pagination-bar.is-dark {
+  border-top-color: rgba(255, 255, 255, 0.1);
+  margin-top: 24px;
+}
+
+.pagination-bar.is-compact {
+  justify-content: center;
+  padding-top: 10px;
+  margin-top: 0;
+  border-top: none;
+}
+
+.pagination-summary {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pagination-bar.is-dark .pagination-summary {
+  color: #94a3b8;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination-btn,
+.pagination-page {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.16s ease;
+}
+
+.pagination-bar.is-dark .pagination-btn,
+.pagination-bar.is-dark .pagination-page {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+
+.pagination-btn:hover:not(:disabled),
+.pagination-page:hover:not(.active) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pagination-page.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #fff;
+}
+
+.pagination-bar.is-dark .pagination-page.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.pagination-ellipsis {
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.leads-list-pagination {
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--border-light);
+  background: #f8fafc;
+}
+
+.admin-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563eb;
+  margin-bottom: 4px;
+}
+
+.admin-page-stepper {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  padding-top: 18px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+
+.admin-stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-light);
+  background: #fff;
+  color: #0f172a;
+  text-align: left;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+  justify-self: start;
+}
+
+.admin-stepper-btn.is-next {
+  justify-self: end;
+  text-align: right;
+}
+
+.admin-stepper-btn:hover {
+  border-color: #2563eb;
+  transform: translateY(-1px);
+}
+
+.admin-stepper-btn span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.admin-stepper-btn strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-stepper-counter {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 720px) {
+  .admin-page-stepper {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-stepper-btn,
+  .admin-stepper-btn.is-next {
+    justify-self: stretch;
+    justify-content: space-between;
+  }
+
+  .admin-stepper-counter {
+    text-align: center;
+  }
+}
