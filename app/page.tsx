@@ -1,13 +1,16 @@
 import type { CSSProperties } from 'react';
 import { About } from '@/components/portfolio/About';
+import { AnnouncementBar } from '@/components/portfolio/AnnouncementBar';
 import { CustomBlocksSection } from '@/components/portfolio/CustomBlocksSection';
 import { ExperienceSection } from '@/components/portfolio/ExperienceSection';
 import { FaqSection } from '@/components/portfolio/FaqSection';
 import { FloatingChatButton } from '@/components/portfolio/FloatingChatButton';
 import { Footer } from '@/components/portfolio/Footer';
 import { Hero } from '@/components/portfolio/Hero';
+import { MaintenanceScreen } from '@/components/portfolio/MaintenanceScreen';
 import { Metrics } from '@/components/portfolio/Metrics';
 import { Navbar } from '@/components/portfolio/Navbar';
+import { PageViewTracker } from '@/components/portfolio/PageViewTracker';
 import { ProjectsShowcase } from '@/components/portfolio/ProjectsShowcase';
 import { Skills } from '@/components/portfolio/Skills';
 import { Testimonials } from '@/components/portfolio/Testimonials';
@@ -24,8 +27,21 @@ export default async function HomePage() {
     '--accent': config.appearance.accentColor || '#2563eb',
   } as CSSProperties;
 
+  if (config.maintenance.enabled) {
+    return (
+      <div className="portfolio-root" style={themeStyle}>
+        <MaintenanceScreen config={config} />
+      </div>
+    );
+  }
+
   return (
-    <div className="portfolio-root" style={themeStyle}>
+    <div
+      className={`portfolio-root ${config.announcement.enabled ? 'has-announcement' : ''}`}
+      style={themeStyle}
+    >
+      <PageViewTracker />
+      <AnnouncementBar announcement={config.announcement} />
       <Navbar config={config} />
       <main>
         <Hero config={config} />
@@ -45,6 +61,7 @@ export default async function HomePage() {
             title={config.projectsTitle}
             subtitle={config.projectsSubtitle}
             githubUrl={config.hero.githubUrl}
+            emptyState={config.projectsEmptyState}
           />
         )}
         {config.sections.showExperience && config.experiences.length > 0 && (
@@ -67,7 +84,9 @@ export default async function HomePage() {
         {config.sections.showFaq && config.faqs.length > 0 && (
           <FaqSection tag={config.faqTag} title={config.faqTitle} faqs={config.faqs} />
         )}
-        {config.sections.showContact && <WhatsAppBot bot={config.bot} logoUrl={config.hero.logoUrl} />}
+        {config.sections.showContact && (
+          <WhatsAppBot bot={config.bot} logoUrl={config.hero.logoUrl} />
+        )}
       </main>
       <Footer config={config} />
       {config.sections.showFloatingChat && config.sections.showContact && <FloatingChatButton />}

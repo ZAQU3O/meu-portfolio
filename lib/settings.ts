@@ -16,6 +16,8 @@ export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
       'Eu transformo ideias em produtos digitais rápidos, intuitivos e escaláveis. Trabalho com Next.js, React, Node.js e bancos de dados para construir sistemas que reduzem retrabalho, melhoram a experiência do usuário e aceleram vendas.',
     primaryCtaLabel: 'Solicitar Orçamento',
     secondaryCtaLabel: 'Ver GitHub',
+    resumeUrl: '',
+    resumeLabel: 'Baixar Currículo',
     highlights: [
       'Entregas com prazo claro e acompanhamento contínuo',
       'Alta performance, responsividade total e SEO técnico',
@@ -29,6 +31,28 @@ export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
   appearance: {
     accentColor: '#2563eb',
     heroStyle: 'dark-studio',
+  },
+  announcement: {
+    enabled: false,
+    text: 'Agenda aberta para novos projetos sob demanda este mês.',
+    ctaLabel: 'Reservar horário',
+    ctaUrl: '#contact',
+  },
+  maintenance: {
+    enabled: false,
+    badge: 'Portfólio em atualização',
+    title: 'Estou preparando novidades por aqui',
+    message:
+      'Meu portfólio está passando por uma atualização rápida de cases e projetos. Enquanto isso, você pode falar diretamente comigo no WhatsApp.',
+    showWhatsAppButton: true,
+  },
+  seo: {
+    siteTitle: 'Zaqueu - Desenvolvedor Full-Stack | Portfólio',
+    metaDescription:
+      'Portfólio de Zaqueu, desenvolvedor full-stack especializado em Next.js, React, Node.js e bancos de dados. Conheça projetos reais publicados e solicite seu orçamento pelo WhatsApp.',
+    keywords:
+      'desenvolvedor, full-stack, next.js, react, nodejs, typescript, postgres, portfolio, web developer',
+    ogImageUrl: '/imgs/TCA_9222.jpg',
   },
   sections: {
     showMetrics: true,
@@ -94,6 +118,13 @@ export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
   projectsTitle: 'Showcase de Projetos Publicados',
   projectsSubtitle:
     'Projetos reais no ar, focados em experiência de usuário, velocidade e resultados concretos para empresas e produtos digitais.',
+  projectsEmptyState: {
+    title: 'Novos cases em atualização',
+    message:
+      'Estou organizando e selecionando os melhores projetos publicados para exibir aqui. Enquanto isso, chame no WhatsApp para ver demonstrações privadas.',
+    ctaLabel: 'Ver demonstrações no WhatsApp',
+    ctaUrl: '#contact',
+  },
   experienceTag: 'Trajetória',
   experienceTitle: 'Experiência e foco de atuação',
   experiences: [
@@ -213,6 +244,22 @@ function mergeConfig(partial: Partial<PortfolioConfig> | null | undefined): Port
     appearance: {
       ...DEFAULT_PORTFOLIO_CONFIG.appearance,
       ...(partial.appearance ?? {}),
+    },
+    announcement: {
+      ...DEFAULT_PORTFOLIO_CONFIG.announcement,
+      ...(partial.announcement ?? {}),
+    },
+    maintenance: {
+      ...DEFAULT_PORTFOLIO_CONFIG.maintenance,
+      ...(partial.maintenance ?? {}),
+    },
+    seo: {
+      ...DEFAULT_PORTFOLIO_CONFIG.seo,
+      ...(partial.seo ?? {}),
+    },
+    projectsEmptyState: {
+      ...DEFAULT_PORTFOLIO_CONFIG.projectsEmptyState,
+      ...(partial.projectsEmptyState ?? {}),
     },
     sections: {
       ...DEFAULT_PORTFOLIO_CONFIG.sections,

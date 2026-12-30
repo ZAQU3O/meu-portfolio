@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
+import { getPortfolioConfig } from '@/lib/settings';
 import './globals.css';
 
 const inter = Inter({
@@ -9,44 +10,47 @@ const inter = Inter({
   variable: '--font-inter',
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://meu-portfolio.vercel.app';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://meu-portfolio-theta-woad.vercel.app';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: 'Zaqueu - Desenvolvedor Full-Stack | Portfólio',
-  description:
-    'Portfólio de Zaqueu, desenvolvedor full-stack especializado em Next.js, React, Node.js e bancos de dados. Conheça projetos reais publicados e solicite seu orçamento pelo WhatsApp.',
-  keywords: [
-    'desenvolvedor',
-    'full-stack',
-    'next.js',
-    'react',
-    'nodejs',
-    'typescript',
-    'postgres',
-    'portfolio',
-    'web developer',
-  ],
-  authors: [{ name: 'Zaqueu Soares' }],
-  icons: {
-    icon: '/imgs/zaqueo logo.png',
-  },
-  openGraph: {
-    type: 'website',
-    url: siteUrl,
-    title: 'Zaqueu - Desenvolvedor Full-Stack',
-    description:
-      'Desenvolvedor full-stack especializado em criar produtos digitais rápidos, modernos e orientados a resultado.',
-    images: [{ url: '/imgs/TCA_9222.jpg', alt: 'Zaqueu - Desenvolvedor Full-Stack' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Zaqueu - Desenvolvedor Full-Stack',
-    description:
-      'Desenvolvedor full-stack especializado em criar produtos digitais rápidos, modernos e orientados a resultado.',
-    images: ['/imgs/TCA_9222.jpg'],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getPortfolioConfig();
+  const title = config.seo.siteTitle || 'Zaqueu - Desenvolvedor Full-Stack | Portfólio';
+  const description =
+    config.seo.metaDescription ||
+    'Portfólio de Zaqueu, desenvolvedor full-stack especializado em Next.js, React, Node.js e bancos de dados.';
+  const keywords = config.seo.keywords
+    ? config.seo.keywords
+        .split(',')
+        .map((k) => k.trim())
+        .filter(Boolean)
+    : undefined;
+  const ogImage = config.seo.ogImageUrl || config.hero.avatarUrl || '/imgs/TCA_9222.jpg';
+  const favicon = config.hero.logoUrl || '/imgs/zaqueo logo.png';
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title,
+    description,
+    keywords,
+    authors: [{ name: config.hero.brandName || 'Zaqueu Soares' }],
+    icons: {
+      icon: favicon,
+    },
+    openGraph: {
+      type: 'website',
+      url: siteUrl,
+      title,
+      description,
+      images: [{ url: ogImage, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImage],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',

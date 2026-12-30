@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { BotConfig } from '@/lib/settings-types';
+import { trackEvent } from '@/lib/track-client';
 
 type BotStep = 'name' | 'projectType' | 'details' | 'timeline' | 'budget' | 'done';
 
@@ -238,6 +239,7 @@ export function WhatsAppBot({ bot, logoUrl }: WhatsAppBotProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp-outline"
+                onClick={() => trackEvent('whatsapp_click', 'direct', 'Botão WhatsApp Direto')}
               >
                 <i className="ri-whatsapp-fill" />
                 <span>Abrir WhatsApp Direto</span>
@@ -329,6 +331,9 @@ export function WhatsAppBot({ bot, logoUrl }: WhatsAppBotProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-whatsapp-primary"
+                      onClick={() =>
+                        trackEvent('whatsapp_click', 'bot_summary', lead.projectType || 'Bot WhatsApp')
+                      }
                     >
                       <i className="ri-whatsapp-fill" />
                       <span>Continuar no WhatsApp</span>

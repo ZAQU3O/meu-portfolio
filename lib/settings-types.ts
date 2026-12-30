@@ -71,6 +71,35 @@ export interface AppearanceConfig {
   heroStyle: 'dark-studio' | 'light-editorial';
 }
 
+export interface AnnouncementConfig {
+  enabled: boolean;
+  text: string;
+  ctaLabel: string;
+  ctaUrl: string;
+}
+
+export interface MaintenanceConfig {
+  enabled: boolean;
+  badge: string;
+  title: string;
+  message: string;
+  showWhatsAppButton: boolean;
+}
+
+export interface ProjectsEmptyStateConfig {
+  title: string;
+  message: string;
+  ctaLabel: string;
+  ctaUrl: string;
+}
+
+export interface SeoConfig {
+  siteTitle: string;
+  metaDescription: string;
+  keywords: string;
+  ogImageUrl: string;
+}
+
 export interface HeroConfig {
   brandName: string;
   logoUrl: string;
@@ -81,6 +110,8 @@ export interface HeroConfig {
   description: string;
   primaryCtaLabel: string;
   secondaryCtaLabel: string;
+  resumeUrl: string;
+  resumeLabel: string;
   highlights: string[];
   githubUrl: string;
   instagramUrl: string;
@@ -103,6 +134,9 @@ export interface BotConfig {
 export interface PortfolioConfig {
   hero: HeroConfig;
   appearance: AppearanceConfig;
+  announcement: AnnouncementConfig;
+  maintenance: MaintenanceConfig;
+  seo: SeoConfig;
   sections: SectionToggles;
   metrics: MetricItem[];
   aboutTag: string;
@@ -114,6 +148,7 @@ export interface PortfolioConfig {
   projectsTag: string;
   projectsTitle: string;
   projectsSubtitle: string;
+  projectsEmptyState: ProjectsEmptyStateConfig;
   experienceTag: string;
   experienceTitle: string;
   experiences: ExperienceItem[];
@@ -126,4 +161,13 @@ export interface PortfolioConfig {
   customBlocks: CustomBlockItem[];
   bot: BotConfig;
   footerCopyright: string;
+}
+
+export interface AnalyticsSummary {
+  totalViews: number;
+  viewsLast7Days: number;
+  totalProjectClicks: number;
+  totalWhatsAppClicks: number;
+  dailyViews: Array<{ date: string; views: number; clicks: number }>;
+  topProjects: Array<{ projectId: string; title: string; clicks: number }>;
 }

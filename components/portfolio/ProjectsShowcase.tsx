@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import type { ProjectsEmptyStateConfig } from '@/lib/settings-types';
+import { trackEvent } from '@/lib/track-client';
 import type { PublicProject } from '@/lib/types';
 
 interface ProjectsShowcaseProps {
@@ -9,6 +11,7 @@ interface ProjectsShowcaseProps {
   title: string;
   subtitle: string;
   githubUrl: string;
+  emptyState: ProjectsEmptyStateConfig;
 }
 
 export function ProjectsShowcase({
@@ -17,6 +20,7 @@ export function ProjectsShowcase({
   title,
   subtitle,
   githubUrl,
+  emptyState,
 }: ProjectsShowcaseProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
 
@@ -37,6 +41,10 @@ export function ProjectsShowcase({
       ? githubUrl
       : `${githubUrl.replace(/\/$/, '')}?tab=repositories`
     : 'https://github.com/ZAQU3O?tab=repositories';
+
+  const handleProjectClick = (project: PublicProject) => {
+    trackEvent('project_click', project.id, project.title);
+  };
 
   return (
     <section id="projects" className="section-band section-surface-dark">
@@ -78,7 +86,29 @@ export function ProjectsShowcase({
           </div>
         )}
 
-        {filteredProjects.length === 0 ? (
+        {projects.length === 0 ? (
+          <div className="projects-empty-showcase">
+            <div className="projects-empty-icon">
+              <i className="ri-sparkling-2-line" />
+            </div>
+            <h3>{emptyState.title || 'Novos projetos em breve'}</h3>
+            <p>
+              {emptyState.message ||
+                'Estou atualizando os cases públicos do meu portfólio. Fale comigo para ver demonstrações.'}
+            </p>
+            {emptyState.ctaLabel && emptyState.ctaUrl && (
+              <a
+                href={emptyState.ctaUrl}
+                target={emptyState.ctaUrl.startsWith('#') ? undefined : '_blank'}
+                rel={emptyState.ctaUrl.startsWith('#') ? undefined : 'noopener noreferrer'}
+                className="btn-accent"
+              >
+                <span>{emptyState.ctaLabel}</span>
+                <i className="ri-arrow-right-line" />
+              </a>
+            )}
+          </div>
+        ) : filteredProjects.length === 0 ? (
           <div className="projects-empty">
             <i className="ri-folder-open-line" />
             <p>Nenhum projeto publicado nesta categoria ainda.</p>
@@ -120,7 +150,12 @@ export function ProjectsShowcase({
 
                 <div className="project-card-body">
                   <h3>
-                    <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => handleProjectClick(project)}
+                    >
                       {project.title}
                     </a>
                   </h3>
@@ -148,6 +183,7 @@ export function ProjectsShowcase({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="project-live-btn"
+                      onClick={() => handleProjectClick(project)}
                     >
                       <span>Ver Projeto Online</span>
                       <i className="ri-external-link-line" />

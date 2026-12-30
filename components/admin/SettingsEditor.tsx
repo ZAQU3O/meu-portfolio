@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import type {
   CustomBlockItem,
   ExperienceItem,
@@ -11,6 +12,7 @@ import type {
   SkillItem,
   TestimonialItem,
 } from '@/lib/settings-types';
+import { ImageUploadField } from './ImageUploadField';
 
 export type SettingsTabKey =
   | 'hero'
@@ -18,7 +20,8 @@ export type SettingsTabKey =
   | 'metrics-services'
   | 'skills-experience'
   | 'testimonials-faq'
-  | 'bot';
+  | 'bot'
+  | 'status-seo';
 
 interface SettingsEditorProps {
   tab: SettingsTabKey;
@@ -60,12 +63,38 @@ function linesToArray(text: string): string[] {
 }
 
 export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [generatedHash, setGeneratedHash] = useState<string | null>(null);
+  const [hashError, setHashError] = useState<string | null>(null);
+  const [hashCopied, setHashCopied] = useState(false);
+
   const updateHero = (patch: Partial<PortfolioConfig['hero']>) => {
     onChange({ ...config, hero: { ...config.hero, ...patch } });
   };
 
   const updateAppearance = (patch: Partial<PortfolioConfig['appearance']>) => {
     onChange({ ...config, appearance: { ...config.appearance, ...patch } });
+  };
+
+  const updateAnnouncement = (patch: Partial<PortfolioConfig['announcement']>) => {
+    onChange({ ...config, announcement: { ...config.announcement, ...patch } });
+  };
+
+  const updateMaintenance = (patch: Partial<PortfolioConfig['maintenance']>) => {
+    onChange({ ...config, maintenance: { ...config.maintenance, ...patch } });
+  };
+
+  const updateSeo = (patch: Partial<PortfolioConfig['seo']>) => {
+    onChange({ ...config, seo: { ...config.seo, ...patch } });
+  };
+
+  const updateProjectsEmpty = (patch: Partial<PortfolioConfig['projectsEmptyState']>) => {
+    onChange({
+      ...config,
+      projectsEmptyState: { ...config.projectsEmptyState, ...patch },
+    });
   };
 
   const updateSections = (key: keyof SectionToggles, value: boolean) => {
@@ -76,15 +105,89 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
     onChange({ ...config, bot: { ...config.bot, ...patch } });
   };
 
-  /* -------------------- TAB: HERO & APPEARANCE -------------------- */
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Partial<PortfolioConfig>;
+      if (!parsed || typeof parsed !== 'object' || !parsed.hero) {
+        setImportStatus('Arquivo JSON inválido: estrutura de configuração não reconhecida.');
+        return;
+      }
+      onChange({ ...config, ...parsed });
+      setImportStatus('Backup carregado no editor! Clique em "Salvar e Publicar" no topo para aplicar.');
+    } catch {
+      setImportStatus('Não foi possível ler o arquivo JSON.');
+    } finally {
+      if (importInputRef.current) importInputRef.current.value = '';
+    }
+  };
+
+  const handleGenerateHash = async () => {
+    setHashError(null);
+    setGeneratedHash(null);
+    setHashCopied(false);
+
+    try {
+      const response = await fetch('/api/admin/password-hash', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: newPassword }),
+      });
+      const data = (await response.json()) as { hash?: string; error?: string };
+      if (!response.ok || !data.hash) {
+        setHashError(data.error || 'Erro ao gerar hash.');
+        return;
+      }
+      setGeneratedHash(data.hash);
+      setNewPassword('');
+    } catch {
+      setHashError('Erro de conexão ao gerar hash.');
+    }
+  };
+
+  /* -------------------- TAB: LOGO, HERO & APPEARANCE -------------------- */
   if (tab === 'hero') {
     return (
       <div className="cms-stack">
         <div className="cms-card">
-          <h3>Aparência e Tema</h3>
+          <h3>Logo, Foto Principal e Aparência</h3>
           <p className="cms-card-desc">
-            Personalize o estilo visual do Hero e a cor de destaque aplicada em todo o portfólio.
+            Envie uma nova logo (atualiza Navbar, Bot, Rodapé e Favicon automaticamente) ou troque a
+            foto do Hero e o tema visual.
           </p>
+
+          <div className="admin-form-grid">
+            <ImageUploadField
+              label="Logo do Portfólio (Navbar, Bot e Favicon)"
+              value={config.hero.logoUrl}
+              onChange={(url) => updateHero({ logoUrl: url })}
+              defaultUrl="/imgs/zaqueo logo.png"
+              maxWidth={256}
+              preferPng
+              helperText="Recomendado: PNG ou SVG quadrado (fundo transparente)."
+            />
+
+            <ImageUploadField
+              label="Foto Principal do Hero"
+              value={config.hero.avatarUrl}
+              onChange={(url) => updateHero({ avatarUrl: url })}
+              defaultUrl="/imgs/TCA_9222.jpg"
+              maxWidth={960}
+              helperText="Envie direto do computador ou informe uma URL."
+            />
+          </div>
 
           <div className="admin-form-grid">
             <div className="admin-field">
@@ -138,7 +241,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
         </div>
 
         <div className="cms-card">
-          <h3>Identidade e Hero Principal</h3>
+          <h3>Textos do Hero e Currículo</h3>
           <div className="admin-form-grid">
             <div className="admin-field">
               <label>Nome da Marca / Navbar</label>
@@ -196,11 +299,32 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
               />
             </div>
             <div className="admin-field">
-              <label>Botão Secundário</label>
+              <label>Botão Secundário (GitHub)</label>
               <input
                 type="text"
                 value={config.hero.secondaryCtaLabel}
                 onChange={(e) => updateHero({ secondaryCtaLabel: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label>Link do Currículo / Media Kit PDF (opcional)</label>
+              <input
+                type="url"
+                value={config.hero.resumeUrl}
+                onChange={(e) => updateHero({ resumeUrl: e.target.value })}
+                placeholder="https://drive.google.com/... (se preenchido, exibe botão no Hero e Rodapé)"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Texto do Botão de Currículo</label>
+              <input
+                type="text"
+                value={config.hero.resumeLabel}
+                onChange={(e) => updateHero({ resumeLabel: e.target.value })}
+                placeholder="Baixar Currículo"
               />
             </div>
           </div>
@@ -212,27 +336,6 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
               value={config.hero.highlights.join('\n')}
               onChange={(e) => updateHero({ highlights: linesToArray(e.target.value) })}
             />
-          </div>
-
-          <div className="admin-form-grid">
-            <div className="admin-field">
-              <label>URL da Foto Principal</label>
-              <input
-                type="text"
-                value={config.hero.avatarUrl}
-                onChange={(e) => updateHero({ avatarUrl: e.target.value })}
-                placeholder="/imgs/TCA_9222.jpg"
-              />
-            </div>
-            <div className="admin-field">
-              <label>URL do Logo</label>
-              <input
-                type="text"
-                value={config.hero.logoUrl}
-                onChange={(e) => updateHero({ logoUrl: e.target.value })}
-                placeholder="/imgs/zaqueo logo.png"
-              />
-            </div>
           </div>
         </div>
 
@@ -287,7 +390,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
     );
   }
 
-  /* -------------------- TAB: SECTIONS & CUSTOM BLOCKS -------------------- */
+  /* -------------------- TAB: SECTIONS, SHOWCASE EMPTY STATE & CUSTOM BLOCKS -------------------- */
   if (tab === 'sections') {
     const addBlock = () => {
       const next: CustomBlockItem = {
@@ -319,6 +422,86 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
 
     return (
       <div className="cms-stack">
+        <div className="cms-card">
+          <h3>Vitrine de Projetos &amp; Mensagem Alternativa (quando todos estiverem ocultos)</h3>
+          <p className="cms-card-desc">
+            Edite os textos do cabeçalho da seção Projetos e defina o que os visitantes verão caso
+            você oculte todos os projetos publicados.
+          </p>
+
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label>Tag da Seção Projetos</label>
+              <input
+                type="text"
+                value={config.projectsTag}
+                onChange={(e) => onChange({ ...config, projectsTag: e.target.value })}
+              />
+            </div>
+            <div className="admin-field">
+              <label>Título da Seção Projetos</label>
+              <input
+                type="text"
+                value={config.projectsTitle}
+                onChange={(e) => onChange({ ...config, projectsTitle: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="admin-field">
+            <label>Subtítulo da Seção Projetos</label>
+            <textarea
+              rows={2}
+              value={config.projectsSubtitle}
+              onChange={(e) => onChange({ ...config, projectsSubtitle: e.target.value })}
+            />
+          </div>
+
+          <div className="cms-subbox">
+            <strong>
+              <i className="ri-eye-off-line" /> Mensagem alternativa quando todos os projetos
+              estiverem ocultos
+            </strong>
+            <div className="admin-field">
+              <label>Título Alternativo</label>
+              <input
+                type="text"
+                value={config.projectsEmptyState.title}
+                onChange={(e) => updateProjectsEmpty({ title: e.target.value })}
+                placeholder="Ex: Novos cases em atualização"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Mensagem Alternativa</label>
+              <textarea
+                rows={2}
+                value={config.projectsEmptyState.message}
+                onChange={(e) => updateProjectsEmpty({ message: e.target.value })}
+              />
+            </div>
+            <div className="admin-form-grid">
+              <div className="admin-field">
+                <label>Texto do Botão (opcional)</label>
+                <input
+                  type="text"
+                  value={config.projectsEmptyState.ctaLabel}
+                  onChange={(e) => updateProjectsEmpty({ ctaLabel: e.target.value })}
+                  placeholder="Ver demonstrações no WhatsApp"
+                />
+              </div>
+              <div className="admin-field">
+                <label>Link do Botão</label>
+                <input
+                  type="text"
+                  value={config.projectsEmptyState.ctaUrl}
+                  onChange={(e) => updateProjectsEmpty({ ctaUrl: e.target.value })}
+                  placeholder="#contact"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="cms-card">
           <h3>Visibilidade das Seções do Portfólio</h3>
           <p className="cms-card-desc">
@@ -553,7 +736,7 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
           <div className="cms-card-header-row">
             <div>
               <h3>Seção de Serviços / Especialidades</h3>
-              <p className="cms-card-desc">Edite os cards que explicam o que você desenvolve.</p>
+              <p className="cms-card-desc">Edite os cards e envie imagens personalizadas se quiser.</p>
             </div>
             <button type="button" className="admin-btn-primary small" onClick={addService}>
               <i className="ri-add-line" /> Adicionar Serviço
@@ -610,14 +793,13 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
                     />
                   </div>
                 </div>
-                <div className="admin-field">
-                  <label>Imagem (URL opcional — ex: /imgs/site exemplo.jpeg)</label>
-                  <input
-                    type="text"
-                    value={service.imageUrl}
-                    onChange={(e) => updateService(service.id, { imageUrl: e.target.value })}
-                  />
-                </div>
+                <ImageUploadField
+                  label="Imagem do Card (opcional)"
+                  value={service.imageUrl}
+                  onChange={(url) => updateService(service.id, { imageUrl: url })}
+                  previewShape="wide"
+                  maxWidth={800}
+                />
                 <div className="admin-field">
                   <label>Descrição</label>
                   <textarea
@@ -981,99 +1163,343 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
   }
 
   /* -------------------- TAB: BOT WHATSAPP -------------------- */
+  if (tab === 'bot') {
+    return (
+      <div className="cms-stack">
+        <div className="cms-card">
+          <h3>Configurações do Bot WhatsApp</h3>
+          <p className="cms-card-desc">
+            Ajuste o número de destino, saudação e opções rápidas que o cliente vê antes de ser
+            redirecionado ao seu WhatsApp.
+          </p>
+
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label>Número do WhatsApp (somente dígitos com DDI)</label>
+              <input
+                type="text"
+                value={config.bot.whatsappNumber}
+                onChange={(e) => updateBot({ whatsappNumber: e.target.value })}
+                placeholder="5589994111573"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Nome do Assistente no Chat</label>
+              <input
+                type="text"
+                value={config.bot.assistantName}
+                onChange={(e) => updateBot({ assistantName: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label>Título da Seção Contato</label>
+              <input
+                type="text"
+                value={config.bot.sectionTitle}
+                onChange={(e) => updateBot({ sectionTitle: e.target.value })}
+              />
+            </div>
+            <div className="admin-field">
+              <label>Tag da Seção</label>
+              <input
+                type="text"
+                value={config.bot.sectionTag}
+                onChange={(e) => updateBot({ sectionTag: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="admin-field">
+            <label>Subtítulo da Seção Contato</label>
+            <textarea
+              rows={2}
+              value={config.bot.sectionSubtitle}
+              onChange={(e) => updateBot({ sectionSubtitle: e.target.value })}
+            />
+          </div>
+
+          <div className="admin-field">
+            <label>Mensagem Inicial de Boas-Vindas do Bot</label>
+            <textarea
+              rows={2}
+              value={config.bot.welcomeMessage}
+              onChange={(e) => updateBot({ welcomeMessage: e.target.value })}
+            />
+          </div>
+
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label>Opções: Tipo de Projeto (1 por linha)</label>
+              <textarea
+                rows={4}
+                value={config.bot.projectTypes.join('\n')}
+                onChange={(e) => updateBot({ projectTypes: linesToArray(e.target.value) })}
+              />
+            </div>
+            <div className="admin-field">
+              <label>Opções: Prazos (1 por linha)</label>
+              <textarea
+                rows={4}
+                value={config.bot.timelines.join('\n')}
+                onChange={(e) => updateBot({ timelines: linesToArray(e.target.value) })}
+              />
+            </div>
+          </div>
+
+          <div className="admin-field">
+            <label>Opções: Faixas de Investimento (1 por linha)</label>
+            <textarea
+              rows={4}
+              value={config.bot.budgets.join('\n')}
+              onChange={(e) => updateBot({ budgets: linesToArray(e.target.value) })}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* -------------------- TAB: ANNOUNCEMENT, MAINTENANCE, SEO & SYSTEM -------------------- */
   return (
     <div className="cms-stack">
       <div className="cms-card">
-        <h3>Configurações do Bot WhatsApp</h3>
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Faixa de Aviso no Topo (Announcement Bar)</h3>
+            <p className="cms-card-desc">
+              Ideal para avisar sobre agenda aberta, vagas disponíveis ou promoções no topo do site.
+            </p>
+          </div>
+          <label className="admin-checkbox compact">
+            <input
+              type="checkbox"
+              checked={config.announcement.enabled}
+              onChange={(e) => updateAnnouncement({ enabled: e.target.checked })}
+            />
+            <span>Ativar faixa</span>
+          </label>
+        </div>
+
+        <div className="admin-field">
+          <label>Texto do Aviso</label>
+          <input
+            type="text"
+            value={config.announcement.text}
+            onChange={(e) => updateAnnouncement({ text: e.target.value })}
+            placeholder="Ex: Agenda aberta para novos projetos este mês!"
+          />
+        </div>
+
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Texto do Link / CTA</label>
+            <input
+              type="text"
+              value={config.announcement.ctaLabel}
+              onChange={(e) => updateAnnouncement({ ctaLabel: e.target.value })}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Destino (ex: #contact ou URL)</label>
+            <input
+              type="text"
+              value={config.announcement.ctaUrl}
+              onChange={(e) => updateAnnouncement({ ctaUrl: e.target.value })}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="cms-card">
+        <div className="cms-card-header-row">
+          <div>
+            <h3>Modo Manutenção / Em Atualização</h3>
+            <p className="cms-card-desc">
+              Oculta temporariamente o site público exibindo uma tela limpa com botão para seu
+              WhatsApp. O acesso a <code>/admin</code> continua liberado normalmente.
+            </p>
+          </div>
+          <label className="admin-checkbox compact">
+            <input
+              type="checkbox"
+              checked={config.maintenance.enabled}
+              onChange={(e) => updateMaintenance({ enabled: e.target.checked })}
+            />
+            <span>Ativar manutenção</span>
+          </label>
+        </div>
+
+        <div className="admin-form-grid">
+          <div className="admin-field">
+            <label>Selo (Badge)</label>
+            <input
+              type="text"
+              value={config.maintenance.badge}
+              onChange={(e) => updateMaintenance({ badge: e.target.value })}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Título da Tela</label>
+            <input
+              type="text"
+              value={config.maintenance.title}
+              onChange={(e) => updateMaintenance({ title: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="admin-field">
+          <label>Mensagem para Visitantes</label>
+          <textarea
+            rows={2}
+            value={config.maintenance.message}
+            onChange={(e) => updateMaintenance({ message: e.target.value })}
+          />
+        </div>
+
+        <label className="admin-checkbox">
+          <input
+            type="checkbox"
+            checked={config.maintenance.showWhatsAppButton}
+            onChange={(e) => updateMaintenance({ showWhatsAppButton: e.target.checked })}
+          />
+          <span>Exibir botão de contato direto no WhatsApp na tela de manutenção</span>
+        </label>
+      </div>
+
+      <div className="cms-card">
+        <h3>SEO &amp; Compartilhamento (Google, WhatsApp e Redes Sociais)</h3>
         <p className="cms-card-desc">
-          Ajuste o número de destino, saudação e opções rápidas que o cliente vê antes de ser
-          redirecionado ao seu WhatsApp.
+          Define o título da aba, a descrição nos buscadores e a prévia quando você envia o link do
+          portfólio no WhatsApp ou LinkedIn.
         </p>
 
-        <div className="admin-form-grid">
-          <div className="admin-field">
-            <label>Número do WhatsApp (somente dígitos com DDI)</label>
-            <input
-              type="text"
-              value={config.bot.whatsappNumber}
-              onChange={(e) => updateBot({ whatsappNumber: e.target.value })}
-              placeholder="5589994111573"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Nome do Assistente no Chat</label>
-            <input
-              type="text"
-              value={config.bot.assistantName}
-              onChange={(e) => updateBot({ assistantName: e.target.value })}
-            />
-          </div>
-        </div>
-
-        <div className="admin-form-grid">
-          <div className="admin-field">
-            <label>Título da Seção Contato</label>
-            <input
-              type="text"
-              value={config.bot.sectionTitle}
-              onChange={(e) => updateBot({ sectionTitle: e.target.value })}
-            />
-          </div>
-          <div className="admin-field">
-            <label>Tag da Seção</label>
-            <input
-              type="text"
-              value={config.bot.sectionTag}
-              onChange={(e) => updateBot({ sectionTag: e.target.value })}
-            />
-          </div>
+        <div className="admin-field">
+          <label>Título do Site (&lt;title&gt;)</label>
+          <input
+            type="text"
+            value={config.seo.siteTitle}
+            onChange={(e) => updateSeo({ siteTitle: e.target.value })}
+          />
         </div>
 
         <div className="admin-field">
-          <label>Subtítulo da Seção Contato</label>
+          <label>Meta Description</label>
           <textarea
             rows={2}
-            value={config.bot.sectionSubtitle}
-            onChange={(e) => updateBot({ sectionSubtitle: e.target.value })}
+            value={config.seo.metaDescription}
+            onChange={(e) => updateSeo({ metaDescription: e.target.value })}
           />
         </div>
 
         <div className="admin-field">
-          <label>Mensagem Inicial de Boas-Vindas do Bot</label>
-          <textarea
-            rows={2}
-            value={config.bot.welcomeMessage}
-            onChange={(e) => updateBot({ welcomeMessage: e.target.value })}
+          <label>Palavras-chave (separadas por vírgula)</label>
+          <input
+            type="text"
+            value={config.seo.keywords}
+            onChange={(e) => updateSeo({ keywords: e.target.value })}
           />
-        </div>
-
-        <div className="admin-form-grid">
-          <div className="admin-field">
-            <label>Opções: Tipo de Projeto (1 por linha)</label>
-            <textarea
-              rows={4}
-              value={config.bot.projectTypes.join('\n')}
-              onChange={(e) => updateBot({ projectTypes: linesToArray(e.target.value) })}
-            />
-          </div>
-          <div className="admin-field">
-            <label>Opções: Prazos (1 por linha)</label>
-            <textarea
-              rows={4}
-              value={config.bot.timelines.join('\n')}
-              onChange={(e) => updateBot({ timelines: linesToArray(e.target.value) })}
-            />
-          </div>
         </div>
 
         <div className="admin-field">
-          <label>Opções: Faixas de Investimento (1 por linha)</label>
-          <textarea
-            rows={4}
-            value={config.bot.budgets.join('\n')}
-            onChange={(e) => updateBot({ budgets: linesToArray(e.target.value) })}
+          <label>Imagem de Compartilhamento (URL pública para Open Graph)</label>
+          <input
+            type="text"
+            value={config.seo.ogImageUrl}
+            onChange={(e) => updateSeo({ ogImageUrl: e.target.value })}
+            placeholder="/imgs/TCA_9222.jpg ou https://..."
           />
+          <small>
+            Para prévia no WhatsApp/LinkedIn, prefira um caminho público (como{' '}
+            <code>/imgs/TCA_9222.jpg</code>) ou uma URL HTTPS.
+          </small>
         </div>
+      </div>
+
+      <div className="cms-card">
+        <h3>Backup &amp; Restauração (JSON)</h3>
+        <p className="cms-card-desc">
+          Exporte todas as configurações do seu portfólio em arquivo JSON ou restaure um backup
+          anterior.
+        </p>
+
+        <div className="cms-repeater-actions">
+          <button type="button" className="admin-btn-secondary" onClick={handleExportJson}>
+            <i className="ri-download-2-line" />
+            <span>Exportar Backup JSON</span>
+          </button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json"
+            onChange={(e) => void handleImportJson(e)}
+            hidden
+          />
+          <button
+            type="button"
+            className="admin-btn-secondary"
+            onClick={() => importInputRef.current?.click()}
+          >
+            <i className="ri-upload-2-line" />
+            <span>Importar Backup JSON</span>
+          </button>
+        </div>
+
+        {importStatus && (
+          <div className="admin-alert is-info">
+            <i className="ri-information-line" />
+            <span>{importStatus}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="cms-card">
+        <h3>Gerador Seguro de Senha Admin (scrypt)</h3>
+        <p className="cms-card-desc">
+          Quando quiser trocar sua senha do <code>/admin</code>, gere o hash abaixo e atualize{' '}
+          <code>ADMIN_PASSWORD_HASH</code> na Vercel.
+        </p>
+
+        <div className="cms-inline-row-hash">
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Digite a nova senha (mínimo 8 caracteres)..."
+          />
+          <button
+            type="button"
+            className="admin-btn-primary"
+            disabled={newPassword.length < 8}
+            onClick={() => void handleGenerateHash()}
+          >
+            <i className="ri-key-2-line" />
+            <span>Gerar Hash</span>
+          </button>
+        </div>
+
+        {hashError && <small className="img-uploader-error">{hashError}</small>}
+
+        {generatedHash && (
+          <div className="password-hash-box">
+            <code>{generatedHash}</code>
+            <button
+              type="button"
+              className="admin-btn-secondary small"
+              onClick={async () => {
+                await navigator.clipboard.writeText(generatedHash);
+                setHashCopied(true);
+                setTimeout(() => setHashCopied(false), 2500);
+              }}
+            >
+              <i className={hashCopied ? 'ri-check-line' : 'ri-file-copy-line'} />
+              <span>{hashCopied ? 'Copiado!' : 'Copiar hash'}</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

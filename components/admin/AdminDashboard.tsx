@@ -3,18 +3,20 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import type { PortfolioConfig } from '@/lib/settings-types';
+import type { AnalyticsSummary, PortfolioConfig } from '@/lib/settings-types';
 import type { GitHubRepoItem, Project } from '@/lib/types';
+import { AnalyticsPanel } from './AnalyticsPanel';
 import { GitHubRepoPicker } from './GitHubRepoPicker';
 import { ProjectFormModal, type ProjectModalInitial } from './ProjectFormModal';
 import { SettingsEditor, type SettingsTabKey } from './SettingsEditor';
 
-type AdminSectionTab = 'projects' | 'github' | SettingsTabKey;
+type AdminSectionTab = 'projects' | 'github' | 'analytics' | SettingsTabKey;
 
 interface AdminDashboardProps {
   adminEmail: string;
   initialProjects: Project[];
   initialConfig: PortfolioConfig;
+  initialAnalytics: AnalyticsSummary;
   dbConfigured: boolean;
   initialDbError: string | null;
 }
@@ -34,17 +36,19 @@ const SIDEBAR_ITEMS: Array<{
     items: [
       { id: 'projects', label: 'Meus Projetos', icon: 'ri-folder-3-line' },
       { id: 'github', label: 'Importar do GitHub', icon: 'ri-github-fill' },
+      { id: 'analytics', label: 'Insights & Cliques', icon: 'ri-line-chart-line' },
     ],
   },
   {
     group: 'Personalização do Site',
     items: [
-      { id: 'hero', label: 'Hero & Aparência', icon: 'ri-palette-line' },
-      { id: 'sections', label: 'Seções & Blocos', icon: 'ri-layout-grid-line' },
+      { id: 'hero', label: 'Logo, Hero & Aparência', icon: 'ri-palette-line' },
+      { id: 'sections', label: 'Seções, Vitrine & Blocos', icon: 'ri-layout-grid-line' },
       { id: 'metrics-services', label: 'Métricas & Serviços', icon: 'ri-bar-chart-box-line' },
       { id: 'skills-experience', label: 'Stack & Trajetória', icon: 'ri-code-s-slash-line' },
       { id: 'testimonials-faq', label: 'Depoimentos & FAQ', icon: 'ri-chat-quote-line' },
       { id: 'bot', label: 'Bot WhatsApp', icon: 'ri-whatsapp-line' },
+      { id: 'status-seo', label: 'Avisos, SEO & Sistema', icon: 'ri-settings-4-line' },
     ],
   },
 ];
@@ -53,6 +57,7 @@ export function AdminDashboard({
   adminEmail,
   initialProjects,
   initialConfig,
+  initialAnalytics,
   dbConfigured,
   initialDbError,
 }: AdminDashboardProps) {
@@ -74,7 +79,8 @@ export function AdminDashboard({
   );
 
   const hasUnsavedSettings = JSON.stringify(config) !== savedConfigSnapshot;
-  const isSettingsTab = activeTab !== 'projects' && activeTab !== 'github';
+  const isSettingsTab =
+    activeTab !== 'projects' && activeTab !== 'github' && activeTab !== 'analytics';
 
   const showFeedback = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
@@ -426,12 +432,14 @@ export function AdminDashboard({
             <h1>
               {activeTab === 'projects' && 'Meus Projetos'}
               {activeTab === 'github' && 'Importar do GitHub'}
-              {activeTab === 'hero' && 'Hero, Identidade & Aparência'}
-              {activeTab === 'sections' && 'Seções & Blocos Adicionáveis'}
+              {activeTab === 'analytics' && 'Insights, Visitas & Cliques'}
+              {activeTab === 'hero' && 'Logo, Hero & Aparência'}
+              {activeTab === 'sections' && 'Seções, Vitrine & Blocos'}
               {activeTab === 'metrics-services' && 'Métricas & Serviços'}
               {activeTab === 'skills-experience' && 'Stack Tecnológico & Trajetória'}
               {activeTab === 'testimonials-faq' && 'Depoimentos & FAQ'}
               {activeTab === 'bot' && 'Configurações do Bot WhatsApp'}
+              {activeTab === 'status-seo' && 'Avisos, Manutenção, SEO & Sistema'}
             </h1>
             <p>Todas as alterações publicadas aparecem em tempo real no portfólio.</p>
           </div>
@@ -519,6 +527,45 @@ export function AdminDashboard({
               <strong>{stats.customBlocks}</strong>
             </div>
           </section>
+
+          {config.maintenance.enabled && (
+            <div className="admin-alert is-warning">
+              <i className="ri-tools-line" />
+              <div>
+                <strong>Modo Manutenção está ATIVO</strong>
+                <p>
+                  Os visitantes públicos estão vendo a tela de manutenção em vez do portfólio.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="admin-btn-secondary small"
+                onClick={() => setActiveTab('status-seo')}
+              >
+                Gerenciar
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'projects' && projects.length > 0 && stats.published === 0 && (
+            <div className="admin-alert is-info">
+              <i className="ri-eye-off-line" />
+              <div>
+                <strong>Todos os projetos estão ocultos</strong>
+                <p>
+                  O site público está exibindo sua mensagem alternativa (&ldquo;
+                  {config.projectsEmptyState.title}&rdquo;).
+                </p>
+              </div>
+              <button
+                type="button"
+                className="admin-btn-secondary small"
+                onClick={() => setActiveTab('sections')}
+              >
+                Editar mensagem alternativa
+              </button>
+            </div>
+          )}
 
           {activeTab === 'projects' && (
             <section className="admin-panel">
@@ -712,6 +759,8 @@ export function AdminDashboard({
               />
             </section>
           )}
+
+          {activeTab === 'analytics' && <AnalyticsPanel initialSummary={initialAnalytics} />}
 
           {isSettingsTab && (
             <SettingsEditor tab={activeTab} config={config} onChange={setConfig} />

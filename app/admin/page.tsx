@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
+import { getAnalyticsSummary } from '@/lib/analytics';
 import { getAdminSession } from '@/lib/auth';
 import { isDatabaseConfigured } from '@/lib/db';
 import { getAllProjectsForAdmin } from '@/lib/projects';
@@ -18,7 +19,10 @@ export default async function AdminPage() {
   let initialProjects: Project[] = [];
   let dbError: string | null = null;
 
-  const initialConfig = await getPortfolioConfig();
+  const [initialConfig, initialAnalytics] = await Promise.all([
+    getPortfolioConfig(),
+    getAnalyticsSummary(),
+  ]);
 
   if (dbConfigured) {
     try {
@@ -36,6 +40,7 @@ export default async function AdminPage() {
       adminEmail={session.email}
       initialProjects={initialProjects}
       initialConfig={initialConfig}
+      initialAnalytics={initialAnalytics}
       dbConfigured={dbConfigured}
       initialDbError={dbError}
     />

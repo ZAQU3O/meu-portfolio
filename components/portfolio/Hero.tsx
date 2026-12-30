@@ -44,6 +44,17 @@ export function Hero({ config }: HeroProps) {
                   <span>{hero.secondaryCtaLabel || 'Ver GitHub'}</span>
                 </a>
               )}
+              {hero.resumeUrl && (
+                <a
+                  href={hero.resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-outline"
+                >
+                  <i className="ri-file-download-line" />
+                  <span>{hero.resumeLabel || 'Baixar Currículo'}</span>
+                </a>
+              )}
             </div>
 
             {hero.highlights.length > 0 && (

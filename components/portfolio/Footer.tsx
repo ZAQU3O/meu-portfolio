@@ -28,6 +28,11 @@ export function Footer({ config }: FooterProps) {
           {config.sections.showSkills && <a href="#skills">Stack</a>}
           {config.sections.showProjects && <a href="#projects">Projetos</a>}
           {config.sections.showContact && <a href="#contact">Contato</a>}
+          {config.hero.resumeUrl && (
+            <a href={config.hero.resumeUrl} target="_blank" rel="noopener noreferrer">
+              {config.hero.resumeLabel || 'Currículo'}
+            </a>
+          )}
           <Link href="/admin" className="footer-admin-link">
             <i className="ri-shield-keyhole-line" /> Admin
           </Link>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Project, ProjectPayload } from '@/lib/types';
+import { ImageUploadField } from './ImageUploadField';
 
 export interface ProjectModalInitial {
   mode: 'create' | 'edit';
@@ -238,16 +239,14 @@ export function ProjectFormModal({ initial, onClose, onSaved }: ProjectFormModal
             </div>
           </div>
 
-          <div className="admin-field">
-            <label htmlFor="proj-image">URL da Imagem de Capa / Print (opcional)</label>
-            <input
-              id="proj-image"
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://... (se deixar vazio, exibe o ícone escolhido abaixo)"
-            />
-          </div>
+          <ImageUploadField
+            label="Imagem de Capa / Print do Projeto (opcional)"
+            value={imageUrl}
+            onChange={setImageUrl}
+            previewShape="wide"
+            maxWidth={1100}
+            helperText="Envie um print do site direto do seu computador ou cole uma URL. Se deixar vazio, o card exibe o ícone abaixo."
+          />
 
           <div className="admin-field">
             <label>Ícone do Card (usado quando não há imagem de capa)</label>

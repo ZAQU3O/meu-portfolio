@@ -34,6 +34,17 @@ CREATE TABLE IF NOT EXISTS site_settings (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    target_id TEXT,
+    target_label TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_type_created
+    ON analytics_events (event_type, created_at DESC);
+
 -- Seed inicial opcional (insere os 2 projetos atuais apenas se a tabela estiver vazia)
 INSERT INTO projects (
     title,
