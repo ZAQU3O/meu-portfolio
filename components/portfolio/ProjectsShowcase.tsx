@@ -123,27 +123,39 @@ export function ProjectsShowcase({
                 {project.imageUrl ? (
                   <div className="project-cover">
                     <img src={project.imageUrl} alt={project.title} loading="lazy" />
-                    <div className="project-cover-badges">
-                      {project.featured && (
-                        <span className="project-featured-pill">
-                          <i className="ri-star-fill" /> Destaque
-                        </span>
-                      )}
-                      {project.category && <span className="project-badge">{project.category}</span>}
+                    <div className="project-cover-overlay" aria-hidden="true" />
+                    <div className="project-cover-top-row">
+                      <span className="project-live-pill">
+                        <span className="live-dot" aria-hidden="true" /> Online
+                      </span>
+                      <div className="project-cover-badges">
+                        {project.featured && (
+                          <span className="project-featured-pill">
+                            <i className="ri-star-fill" /> Destaque
+                          </span>
+                        )}
+                        {project.category && <span className="project-badge">{project.category}</span>}
+                      </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="project-card-top">
-                    <div className="project-icon-box">
-                      <i className={project.icon || 'ri-global-line'} />
-                    </div>
-                    <div className="project-meta-badges">
-                      {project.featured && (
-                        <span className="project-featured-pill">
-                          <i className="ri-star-fill" /> Destaque
+                  <div className="project-banner-fallback">
+                    <div className="project-banner-grid" aria-hidden="true" />
+                    <div className="project-card-top">
+                      <div className="project-icon-box">
+                        <i className={project.icon || 'ri-global-line'} />
+                      </div>
+                      <div className="project-meta-badges">
+                        <span className="project-live-pill">
+                          <span className="live-dot" aria-hidden="true" /> Online
                         </span>
-                      )}
-                      {project.category && <span className="project-badge">{project.category}</span>}
+                        {project.featured && (
+                          <span className="project-featured-pill">
+                            <i className="ri-star-fill" /> Destaque
+                          </span>
+                        )}
+                        {project.category && <span className="project-badge">{project.category}</span>}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -172,7 +184,7 @@ export function ProjectsShowcase({
 
                   <div className="project-result-box">
                     <span className="project-result-label">
-                      <i className="ri-checkbox-circle-fill" /> Resultado entregue
+                      <i className="ri-checkbox-circle-fill" /> Impacto &amp; Resultado
                     </span>
                     <p>{project.results}</p>
                   </div>
@@ -185,8 +197,8 @@ export function ProjectsShowcase({
                       className="project-live-btn"
                       onClick={() => handleProjectClick(project)}
                     >
-                      <span>Ver Projeto Online</span>
-                      <i className="ri-external-link-line" />
+                      <span>Explorar Projeto Online</span>
+                      <i className="ri-arrow-right-up-line" />
                     </a>
                     {project.githubRepoUrl && (
                       <a

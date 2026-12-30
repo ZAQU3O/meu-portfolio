@@ -509,24 +509,26 @@ export function AdminDashboard({
             </div>
           )}
 
-          <section className="admin-stats-grid" aria-label="Resumo geral">
-            <div className="admin-stat-card">
-              <span>Projetos cadastrados</span>
-              <strong>{stats.total}</strong>
-            </div>
-            <div className="admin-stat-card">
-              <span>Publicados na vitrine</span>
-              <strong>{stats.published}</strong>
-            </div>
-            <div className="admin-stat-card">
-              <span>Seções ativas no site</span>
-              <strong>{stats.activeSections}/10</strong>
-            </div>
-            <div className="admin-stat-card">
-              <span>Blocos extras ativos</span>
-              <strong>{stats.customBlocks}</strong>
-            </div>
-          </section>
+          {activeTab === 'projects' && (
+            <section className="admin-stats-grid" aria-label="Resumo geral">
+              <div className="admin-stat-card">
+                <span>Projetos cadastrados</span>
+                <strong>{stats.total}</strong>
+              </div>
+              <div className="admin-stat-card">
+                <span>Publicados na vitrine</span>
+                <strong>{stats.published}</strong>
+              </div>
+              <div className="admin-stat-card">
+                <span>Seções ativas no site</span>
+                <strong>{stats.activeSections}/10</strong>
+              </div>
+              <div className="admin-stat-card">
+                <span>Blocos extras ativos</span>
+                <strong>{stats.customBlocks}</strong>
+              </div>
+            </section>
+          )}
 
           {config.maintenance.enabled && (
             <div className="admin-alert is-warning">
@@ -767,6 +769,34 @@ export function AdminDashboard({
           )}
         </main>
       </div>
+
+      {isSettingsTab && hasUnsavedSettings && (
+        <div className="admin-floating-save-bar" role="status">
+          <div className="admin-floating-save-text">
+            <i className="ri-edit-circle-fill" />
+            <span>Você tem alterações pendentes nesta seção</span>
+          </div>
+          <div className="admin-floating-save-actions">
+            <button
+              type="button"
+              className="admin-btn-secondary small"
+              disabled={savingSettings}
+              onClick={() => setConfig(JSON.parse(savedConfigSnapshot) as PortfolioConfig)}
+            >
+              Descartar
+            </button>
+            <button
+              type="button"
+              className="admin-btn-primary small"
+              disabled={savingSettings || !dbConfigured}
+              onClick={handleSaveSettings}
+            >
+              <i className={savingSettings ? 'ri-loader-4-line spin' : 'ri-save-line'} />
+              <span>{savingSettings ? 'Salvando...' : 'Salvar e Publicar'}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {modalInitial && (
         <ProjectFormModal

@@ -25,6 +25,10 @@ export function FaqSection({ tag, title, faqs }: FaqSectionProps) {
               Transparência desde o primeiro contato: entenda prazos, entregas e como conduzimos
               cada etapa do seu projeto.
             </p>
+            <a href="#contact" className="faq-contact-cta">
+              <i className="ri-whatsapp-fill" />
+              <span>Tirar dúvida direto no WhatsApp</span>
+            </a>
           </div>
 
           <div className="faq-list">

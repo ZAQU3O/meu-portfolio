@@ -11,6 +11,7 @@ export function Navbar({ config }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeId, setActiveId] = useState('home');
   const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   const navItems = useMemo(() => {
     const items: Array<{ href: string; label: string }> = [{ href: '#home', label: 'Início' }];
@@ -40,14 +41,19 @@ export function Navbar({ config }: NavbarProps) {
       if (e.key === 'Escape') setMenuOpen(false);
     };
     const handleResize = () => {
-      if (window.innerWidth > 900) setMenuOpen(false);
+      if (window.innerWidth > 960) setMenuOpen(false);
     };
     const handleScroll = () => {
-      setScrolled(window.scrollY > 24);
+      const y = window.scrollY;
+      setScrolled(y > 24);
+
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docHeight > 0 ? Math.min(100, Math.max(0, (y / docHeight) * 100)) : 0);
+
       const sections = document.querySelectorAll<HTMLElement>('section[id]');
       let current = 'home';
       sections.forEach((section) => {
-        if (window.scrollY >= section.offsetTop - 140) {
+        if (y >= section.offsetTop - 150) {
           current = section.id;
         }
       });
@@ -78,7 +84,7 @@ export function Navbar({ config }: NavbarProps) {
     setMenuOpen(false);
     const target = document.querySelector<HTMLElement>(href);
     if (target) {
-      window.scrollTo({ top: Math.max(0, target.offsetTop - 80), behavior: 'smooth' });
+      window.scrollTo({ top: Math.max(0, target.offsetTop - 84), behavior: 'smooth' });
     }
   };
 
@@ -91,6 +97,11 @@ export function Navbar({ config }: NavbarProps) {
           isDarkHero && !scrolled ? 'is-dark-top' : ''
         }`}
       >
+        <div
+          className="scroll-progress-bar"
+          style={{ width: `${scrollProgress}%` }}
+          aria-hidden="true"
+        />
         <div className="container-wide">
           <nav className="site-nav" aria-label="Navegação principal">
             <a
@@ -102,10 +113,13 @@ export function Navbar({ config }: NavbarProps) {
               <img
                 src={config.hero.logoUrl || '/imgs/zaqueo logo.png'}
                 alt={`Logo ${config.hero.brandName}`}
-                width={42}
-                height={42}
+                width={40}
+                height={40}
               />
-              <span>{config.hero.brandName}</span>
+              <div className="site-logo-text">
+                <strong>{config.hero.brandName}</strong>
+                <span>Full-Stack Dev</span>
+              </div>
             </a>
 
             <div className={`site-nav-links ${menuOpen ? 'is-open' : ''}`}>
@@ -119,15 +133,13 @@ export function Navbar({ config }: NavbarProps) {
                   {item.label}
                 </a>
               ))}
-              {config.hero.githubUrl && (
+              {config.sections.showContact && (
                 <a
-                  href={config.hero.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="#contact"
                   className="mobile-only-cta"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={(e) => handleLinkClick(e, '#contact')}
                 >
-                  <i className="ri-github-fill" /> Ver GitHub
+                  <i className="ri-whatsapp-fill" /> Solicitar Orçamento
                 </a>
               )}
             </div>
@@ -140,7 +152,7 @@ export function Navbar({ config }: NavbarProps) {
                   rel="noopener noreferrer"
                   className="nav-icon-link"
                   aria-label="GitHub"
-                  title="GitHub"
+                  title="Ver GitHub"
                 >
                   <i className="ri-github-fill" />
                 </a>
@@ -151,7 +163,7 @@ export function Navbar({ config }: NavbarProps) {
                   className="nav-cta-btn"
                   onClick={(e) => handleLinkClick(e, '#contact')}
                 >
-                  <span>Falar Agora</span>
+                  <span>Iniciar Projeto</span>
                   <i className="ri-arrow-right-up-line" />
                 </a>
               )}

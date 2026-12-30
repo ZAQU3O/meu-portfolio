@@ -159,8 +159,55 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
 
   /* -------------------- TAB: LOGO, HERO & APPEARANCE -------------------- */
   if (tab === 'hero') {
+    const isDarkPreview = config.appearance.heroStyle === 'dark-studio';
     return (
       <div className="cms-stack">
+        <div className="cms-card">
+          <h3>Pré-visualização em Tempo Real</h3>
+          <p className="cms-card-desc">
+            Veja instantaneamente como o estilo do Hero, logo, título e cor de destaque aparecem
+            para seus visitantes.
+          </p>
+          <div
+            className={`hero-mini-preview ${isDarkPreview ? 'is-dark' : 'is-light'}`}
+            style={{ '--accent': config.appearance.accentColor } as React.CSSProperties}
+          >
+            <div className="hero-mini-nav">
+              <div className="hero-mini-brand">
+                <img
+                  src={config.hero.logoUrl || '/imgs/zaqueo logo.png'}
+                  alt="Logo preview"
+                  width={26}
+                  height={26}
+                />
+                <strong>{config.hero.brandName || 'Zaqueu'}</strong>
+              </div>
+              <span className="hero-mini-cta-pill">Iniciar Projeto ↗</span>
+            </div>
+            <div className="hero-mini-body">
+              <div>
+                <span className="hero-mini-eyebrow">
+                  {config.hero.availableForWork && <span className="status-dot" />}
+                  {config.hero.eyebrow || 'Disponível'}
+                </span>
+                <h4>{config.hero.headline || 'Título do Hero'}</h4>
+                <p>{config.hero.description}</p>
+                <div className="hero-mini-btns">
+                  <span className="hero-mini-btn-primary">
+                    {config.hero.primaryCtaLabel || 'Solicitar Orçamento'} →
+                  </span>
+                  <span className="hero-mini-btn-secondary">Ver Projetos</span>
+                </div>
+              </div>
+              <img
+                src={config.hero.avatarUrl || '/imgs/TCA_9222.jpg'}
+                alt="Foto preview"
+                className="hero-mini-avatar"
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="cms-card">
           <h3>Logo, Foto Principal e Aparência</h3>
           <p className="cms-card-desc">

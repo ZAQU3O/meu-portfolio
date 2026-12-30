@@ -261,7 +261,11 @@ export function WhatsAppBot({ bot, logoUrl }: WhatsAppBotProps) {
                 </div>
                 <div>
                   <strong>{bot.assistantName}</strong>
-                  <span>Online agora • Etapa {stepIndex[step]} de 5</span>
+                  <span>
+                    {step === 'done'
+                      ? 'Resumo pronto • Clique para abrir o WhatsApp'
+                      : `Online agora • Etapa ${stepIndex[step]} de 5`}
+                  </span>
                 </div>
               </div>
               <button
@@ -274,6 +278,12 @@ export function WhatsAppBot({ bot, logoUrl }: WhatsAppBotProps) {
                 <i className="ri-refresh-line" />
                 <span>Reiniciar</span>
               </button>
+            </div>
+            <div className="bot-progress-track" aria-hidden="true">
+              <div
+                className="bot-progress-fill"
+                style={{ width: `${step === 'done' ? 100 : (stepIndex[step] / 5) * 100}%` }}
+              />
             </div>
 
             <div className="bot-messages" ref={messagesContainerRef} aria-live="polite">
