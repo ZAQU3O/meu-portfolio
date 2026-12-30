@@ -257,8 +257,9 @@ export function SettingsEditor({ tab, config, onChange }: SettingsEditorProps) {
               value={config.hero.avatarUrl}
               onChange={(url) => updateHero({ avatarUrl: url })}
               defaultUrl="/imgs/TCA_9222.jpg"
-              maxWidth={960}
-              helperText="Envie direto do computador ou cole uma URL."
+              maxWidth={800}
+              defaultAspect="4:5"
+              helperText="Envie direto do computador ou clique em Editar / Cortar."
             />
           </div>
 

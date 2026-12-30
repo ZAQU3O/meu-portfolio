@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { type AspectPreset, ImageEditorModal } from './ImageEditorModal';
 
 interface ImageUploadFieldProps {
   label: string;
@@ -12,52 +13,7 @@ interface ImageUploadFieldProps {
   maxWidth?: number;
   previewShape?: 'square' | 'wide';
   preferPng?: boolean;
-}
-
-async function compressImageFile(
-  file: File,
-  maxWidth: number,
-  preferPng: boolean
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Falha ao ler o arquivo de imagem.'));
-    reader.onload = () => {
-      const dataUrl = String(reader.result || '');
-      // SVGs não precisam de canvas
-      if (file.type === 'image/svg+xml') {
-        resolve(dataUrl);
-        return;
-      }
-
-      const img = new Image();
-      img.onerror = () => reject(new Error('Formato de imagem inválido.'));
-      img.onload = () => {
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const width = Math.max(1, Math.round(img.width * scale));
-        const height = Math.max(1, Math.round(img.height * scale));
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(dataUrl);
-          return;
-        }
-
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const mimeType =
-          preferPng || file.type === 'image/png' ? 'image/png' : 'image/webp';
-        const quality = mimeType === 'image/png' ? undefined : 0.84;
-        const output = canvas.toDataURL(mimeType, quality);
-        resolve(output);
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
-  });
+  defaultAspect?: AspectPreset;
 }
 
 export function ImageUploadField({
@@ -70,10 +26,14 @@ export function ImageUploadField({
   maxWidth = 900,
   previewShape = 'square',
   preferPng = false,
+  defaultAspect,
 }: ImageUploadFieldProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [processing, setProcessing] = useState(false);
+  const [editorSource, setEditorSource] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const resolvedAspect: AspectPreset =
+    defaultAspect ?? (previewShape === 'wide' ? '16:9' : '1:1');
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -85,21 +45,24 @@ export function ImageUploadField({
       return;
     }
 
-    if (file.size > 6 * 1024 * 1024) {
-      setError('Arquivo muito grande (máximo 6 MB).');
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Arquivo muito grande (máximo 10 MB).');
       return;
     }
 
-    setProcessing(true);
-    try {
-      const optimized = await compressImageFile(file, maxWidth, preferPng);
-      onChange(optimized);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao processar imagem.');
-    } finally {
-      setProcessing(false);
+    const reader = new FileReader();
+    reader.onerror = () => setError('Falha ao ler o arquivo.');
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (file.type === 'image/svg+xml') {
+        // SVGs vetoriais vão direto sem rasterizar, mas o usuário ainda pode clicar em Editar se quiser rasterizar/cortar
+        onChange(dataUrl);
+      } else {
+        setEditorSource(dataUrl);
+      }
       if (fileInputRef.current) fileInputRef.current.value = '';
-    }
+    };
+    reader.readAsDataURL(file);
   };
 
   const isDataUrl = value.startsWith('data:image/');
@@ -125,7 +88,7 @@ export function ImageUploadField({
             value={isDataUrl ? '' : value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={
-              isDataUrl ? 'Imagem enviada do computador (cole uma URL para substituir)' : placeholder
+              isDataUrl ? 'Imagem editada/enviada do PC (cole uma URL para substituir)' : placeholder
             }
           />
 
@@ -140,12 +103,23 @@ export function ImageUploadField({
             <button
               type="button"
               className="admin-btn-secondary small"
-              disabled={processing}
               onClick={() => fileInputRef.current?.click()}
             >
-              <i className={processing ? 'ri-loader-4-line spin' : 'ri-upload-2-line'} />
-              <span>{processing ? 'Otimizando...' : 'Enviar do PC'}</span>
+              <i className="ri-upload-2-line" />
+              <span>Enviar do PC</span>
             </button>
+
+            {value && (
+              <button
+                type="button"
+                className="admin-btn-secondary small"
+                onClick={() => setEditorSource(value)}
+                title="Cortar, dar zoom, girar e ajustar imagem"
+              >
+                <i className="ri-crop-line" />
+                <span>Editar / Cortar</span>
+              </button>
+            )}
 
             {defaultUrl && value !== defaultUrl && (
               <button
@@ -173,6 +147,20 @@ export function ImageUploadField({
           {error && <small className="img-uploader-error">{error}</small>}
         </div>
       </div>
+
+      {editorSource && (
+        <ImageEditorModal
+          sourceUrl={editorSource}
+          initialAspect={resolvedAspect}
+          defaultOutputWidth={maxWidth}
+          preferPng={preferPng}
+          onCancel={() => setEditorSource(null)}
+          onApply={(editedDataUrl) => {
+            onChange(editedDataUrl);
+            setEditorSource(null);
+          }}
+        />
+      )}
     </div>
   );
 }
